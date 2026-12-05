@@ -6,7 +6,8 @@ controller. You feel ABS, tire slip, kerbs and gear shifts, as with a
 force-feedback wheel or a bass shaker.
 
 Status: early. It works on Linux with Assetto Corsa (AC). Support for
-Windows and for more games is planned (see [PLAN.md](PLAN.md)).
+Automobilista 2 (AMS2) is new and not tested in the game yet. Support
+for Windows and for more games is planned (see [PLAN.md](PLAN.md)).
 
 ## Effects
 
@@ -34,7 +35,8 @@ axle, use `drive = "front"`, `"rear"` or `"all"` in `[wheelspin]`.
 - Python 3.11 or later. No other Python packages are necessary.
 - A 2026 Steam Controller: wired USB, Bluetooth or the wireless puck.
   The tests were done with wired USB only.
-- Assetto Corsa (the original game, not ACC). It can run under Proton.
+- Assetto Corsa (the original game, not ACC) or Automobilista 2. Both
+  can run under Proton.
 
 You do not need a special kernel. The program writes to the raw HID
 node of the controller (`/dev/hidrawN`). Steam can run at the same
@@ -90,6 +92,61 @@ first. Then set `rumble_motors = true` in your config file. If you do
 not set the AC vibration to 0, the two rumble signals interrupt each
 other.
 
+## Game setup: Automobilista 2
+
+AMS2 sends telemetry in the Project CARS 2 UDP format. Set these values
+in AMS2 (Options, System):
+
+| Setting | Value |
+|---|---|
+| UDP Frequency | 1 (the fastest) |
+| UDP Protocol Version | Project CARS 2 |
+
+AMS2 sends to the broadcast address on UDP port 5606. Under Proton the
+game uses the network of the Linux host, so the program receives the
+packets with no bridge. Do not use the AMS2 shared memory: under Proton
+it is in the Wine prefix, and it needs a bridge program. If a firewall
+blocks incoming UDP, open port 5606.
+
+If the adapter shows "waiting for AMS2" while you drive, the broadcast
+possibly goes out on a network interface that does not loop it back to
+the computer. A VPN (for example, ProtonVPN, interface `proton0`) does
+this. To see the interface, use
+`sudo tcpdump -ni any udp port 5606 -c 5`. To send the broadcast to
+127.0.0.1, add this rule:
+
+```bash
+sudo iptables -t nat -A OUTPUT -p udp -d 255.255.255.255 --dport 5606 \
+    -j DNAT --to-destination 127.0.0.1:5606
+```
+
+The rule stays until the next reboot. To remove it, use the same
+command with `-D` in place of `-A`.
+
+The AMS2 telemetry has no tyre slip values. The adapter calculates
+them from the wheel speeds, the car speed, the yaw rate and the
+steering input. It learns some values from the car while you drive:
+
+- Slip ratio (wheelspin): it learns the tyre size while the car rolls
+  straight with no brake. Drive one straight with no throttle or at a
+  constant speed. Until then, there is no wheelspin or lock effect.
+- Slip angle (understeer, oversteer): it learns the axis directions in
+  slow corners (below 60 km/h), for example the pit exit. Until then,
+  there is no understeer or oversteer effect.
+
+To see the learned values and the decoded telemetry, run the adapter
+alone:
+
+```bash
+python3 -m steam_racing_haptics.games.automobilista2 live
+```
+
+Start the program with `--game ams2`:
+
+```bash
+steam-racing-haptics live --game ams2
+```
+
 ## Use
 
 1. Connect the controller.
@@ -110,12 +167,15 @@ Other modes:
 | `steam-racing-haptics replay FILE` | Play a telemetry log in real time. Use this to feel the effects with the game closed. |
 | `steam-racing-haptics stats FILE` | Run a log fast and show how often each effect plays. |
 
-To record a log for replay and stats, use the AC adapter alone. Drive
-one lap, then push Ctrl+C:
+To record a log for replay and stats, use the adapter of the game
+alone. Drive one lap, then push Ctrl+C:
 
 ```bash
 python3 -m steam_racing_haptics.games.assetto_corsa live --log my-lap.bin
+python3 -m steam_racing_haptics.games.automobilista2 live --log my-lap.bin
 ```
+
+Use the same `--game` for replay and stats as for the recording.
 
 A log is approximately 120 kB for each second. Do not add logs to git.
 
@@ -185,6 +245,10 @@ python3 -m tools.probe info
 
 ## Known limits
 
+- AMS2: the slip values are estimates, not the values of the tyre
+  model. The adapter assumes 1.3 m from the centre of gravity to each
+  axle. The AMS2 ABS flag is not documented. If the flag is on with no
+  brake, the adapter uses wheel lock under brake for ABS.
 - Wheelspin finds the driven axle from the telemetry. It needs
   approximately 0.5 s of throttle above 30 km/h after each start or car
   change. Until then, it uses rear drive.

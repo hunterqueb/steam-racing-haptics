@@ -32,7 +32,9 @@ OP_DISMISS = 3
 # HandshakerResponse, 408 bytes. Names are wchar_t[50] (UTF-16LE).
 HANDSHAKE_RESPONSE = struct.Struct("<100s100sii100s100s")
 
-# RTCarInfo, 328 bytes. Each "4f" group is one value for each wheel,
+# RTCarInfo, 328 bytes. gear: 0 = reverse, 1 = neutral, 2 = first gear.
+# tyreSlip is always 0. slipRatio and ndSlip have very large values at
+# low speed, so limit them before use. Each "4f" group is one value for each wheel,
 # in the order FL, FR, RL, RR.
 WHEEL_FIELDS = (
     "wheel_angular_speed", "slip_angle", "slip_angle_contact_patch",
@@ -87,7 +89,9 @@ def parse_handshake_response(data):
         HANDSHAKE_RESPONSE.unpack(data))
 
     def text(raw):
-        return raw.decode("utf-16-le", "replace").split("\0", 1)[0]
+        # AC ends each name with "%", and the rest of the buffer is junk.
+        name = raw.decode("utf-16-le", "replace").split("\0", 1)[0]
+        return name.split("%", 1)[0]
 
     return {"car": text(car), "driver": text(driver), "identifier": ident,
             "version": version, "track": text(track),
@@ -295,7 +299,7 @@ def selftest():
     assert struct.unpack_from("<4f", packet, 132) == sample["slip_ratio"]
     assert struct.unpack_from("<f", packet, 316)[0] == sample["car_x"]
     resp = HANDSHAKE_RESPONSE.pack(
-        "ks_mazda_mx5".encode("utf-16-le"), b"", 1, 1,
+        "ks_mazda_mx5%x".encode("utf-16-le"), b"", 1, 1,
         "magione".encode("utf-16-le"), b"")
     info = parse_handshake_response(resp)
     assert info["car"] == "ks_mazda_mx5" and info["track"] == "magione"

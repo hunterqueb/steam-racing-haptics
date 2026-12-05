@@ -53,7 +53,7 @@ Result: raw hidraw haptics work with Steam open or closed. No sudo and no
 kernel 7.3 are necessary. Open item: the pulse code for the right side
 only is not known yet. Details are in FINDINGS.md.
 
-### Step 2: AC telemetry reader — IN PROGRESS
+### Step 2: AC telemetry reader — DONE
 
 Change of method: AC shared memory does not have the vibration fields
 (see FINDINGS.md). We use the UDP remote telemetry server of AC (port
@@ -69,10 +69,12 @@ Change of method: AC shared memory does not have the vibration fields
 - [x] Give samples at a fixed rate (default 100 Hz). The sample is
       None when the game sends no data.
 - [x] Add a raw log mode (`--log`), a replay mode and a CSV output.
-- [ ] Test with the game: make sure UDP from Proton gets to Linux.
-- [ ] Measure the update rate.
-- [ ] Deliverable: `adapters/assetto_corsa.py` (done) and a CSV log of
-      one lap.
+- [x] Test with the game: UDP from Proton gets to Linux with no setup.
+- [x] Measure the update rate: approximately 330-360 packets/s while
+      driving, sent in groups at approximately 100 Hz.
+- [x] Deliverable: `adapters/assetto_corsa.py` and
+      `results/ac-suzuka-gt3-lap.csv` (one lap, 100 Hz) with the raw
+      `results/ac-suzuka-gt3-lap.bin` for replay.
 
 ### Step 3: Effects engine — NOT STARTED
 

@@ -89,8 +89,24 @@ Why UDP and not shared memory: under Proton, shared memory needs a
 bridge .exe in the game prefix (simshmbridge). UDP needs nothing, and
 it has the ABS and TC in-action flags.
 
-## Open
+## Live test (Mercedes AMG GT3, Suzuka, 2 laps and burnouts)
 
-- Live test: does UDP from AC under Proton get to Linux, and at what
-  rate? Tested only with a fake server so far (333 packets/s in, 100
-  samples/s out).
+- UDP from AC under Proton gets to native Linux on 127.0.0.1:9996. No
+  setup, no bridge, no sudo. The operation ids 0, 1 and 3 are correct.
+- Rate: approximately 330-360 packets/s while driving (about 220 in the
+  pits). Packets come in groups: the median time between packets is
+  0 ms, and the 95th and 99th percentiles are 10 ms. Thus new data comes
+  at approximately 100 Hz. A 100 Hz output rate is correct.
+- `isAbsInAction` works: with hard braking and front slip ratio below
+  -0.15, the flag was on in 1338 of 1367 packets. `isTcInAction` was on
+  in 5463 packets.
+- `gear`: 0 = reverse, 1 = neutral, 2 = first gear.
+- `tyreSlip` is always 0. Do not use it. Use `slipRatio`, `slipAngle`
+  and `ndSlip`.
+- `slipRatio` (-92 to 2302) and `ndSlip` (up to 1.2e10) have very large
+  values at low speed and in burnouts. Limit them in step 3.
+- `suspensionHeight`: 0.001 to 0.11 m. `load`: median 4090 N.
+- Names in the handshake response end with "%". The reader removes it.
+- Lap: 2:16.858 (first lap). The second lap (lap_count 1, 131.8 s) is
+  in results/ac-suzuka-gt3-lap.{bin,csv}. The full session log
+  (results/ac-live.bin, 51 MB) stays on the local disk only.

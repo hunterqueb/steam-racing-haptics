@@ -76,7 +76,7 @@ Change of method: AC shared memory does not have the vibration fields
       `results/ac-suzuka-gt3-lap.csv` (one lap, 100 Hz) with the raw
       `results/ac-suzuka-gt3-lap.bin` for replay.
 
-### Step 3: Effects engine — CODE DONE, LIVE TUNING OPEN
+### Step 3: Effects engine — DONE
 
 Constraint (conflict test, see FINDINGS.md): AC's own rumble comes
 through Steam Input on the same 0x80 rumble motors. When both send, our
@@ -96,7 +96,8 @@ rumble is not steady. Tones (0x83) are clear over AC's rumble.
       results/ac-suzuka-gt3-lap.bin`, and `python3 effects.py selftest`).
 - [ ] Feel test at the desk: `python3 effects.py replay
       results/ac-suzuka-gt3-lap.bin` (AC closed).
-- [ ] Test on track with AC rumble on, and tune.
+- [x] Test on track with AC rumble on (2026-12-05). Result from the
+      driver: "feels great" with the default values. No tuning yet.
 
 Effect design (`effects.py`):
 

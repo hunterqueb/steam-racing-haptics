@@ -1,7 +1,7 @@
 """Racing haptics for the 2026 Steam Controller.
 
 Usage:
-    steam-racing-haptics live [--game ac] [--config FILE] [--dry]
+    steam-racing-haptics live [--game ac|ams2] [--config FILE] [--dry]
     steam-racing-haptics replay FILE [--speed X] [--config FILE] [--dry]
     steam-racing-haptics stats FILE [--config FILE]
 
@@ -90,7 +90,8 @@ def main(argv=None):
     st.add_argument("path")
     for p in (live, replay, st):
         p.add_argument("--game", choices=sorted(games.GAMES), default="ac",
-                       help="game adapter (default: ac, Assetto Corsa)")
+                       help="game adapter: ac (Assetto Corsa, default) or "
+                       "ams2 (Automobilista 2)")
         p.add_argument("--config", help="TOML file with gains and switches")
     for p in (live, replay):
         p.add_argument("--dry", action="store_true",

@@ -27,6 +27,7 @@ import time
 # Name on the command line: module in this package.
 GAMES = {
     "ac": "assetto_corsa",
+    "ams2": "automobilista2",
 }
 
 # Drop the sample when no packet comes for this time (seconds). This

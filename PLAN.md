@@ -53,17 +53,26 @@ Result: raw hidraw haptics work with Steam open or closed. No sudo and no
 kernel 7.3 are necessary. Open item: the pulse code for the right side
 only is not known yet. Details are in FINDINGS.md.
 
-### Step 2: AC telemetry reader — NOT STARTED
+### Step 2: AC telemetry reader — IN PROGRESS
 
-- [ ] Set up a bridge executable in the Proton prefix that copies AC
-      shared memory to `/dev/shm` (for example simd / simshmbridge).
-- [ ] Write a reader for `acpmf_physics` (and `acpmf_graphics` if
-      necessary).
-- [ ] Make sure these fields exist and are correct: `wheelSlip[4]`,
-      `abs`, `tc`, `kerbVibration`, `slipVibrations`, `absVibrations`,
-      `gear`, `rpms`.
+Change of method: AC shared memory does not have the vibration fields
+(see FINDINGS.md). We use the UDP remote telemetry server of AC (port
+9996) instead. It needs no bridge program in the Proton prefix.
+
+- [x] Make sure that the fields exist. Source: acs.pdb of AC 1.16.4.
+      Physics shared memory has `wheelSlip[4]` and `abs` (the ABS
+      setting), but no `kerbVibration`, `slipVibration` or
+      `absVibration`. Those are ACC only.
+- [x] Write a reader for the UDP stream (`RTCarInfo`, 328 bytes). It
+      gives `isAbsInAction`, `isTcInAction`, and slip ratio, slip angle,
+      load and suspension height for each wheel.
+- [x] Give samples at a fixed rate (default 100 Hz). The sample is
+      None when the game sends no data.
+- [x] Add a raw log mode (`--log`), a replay mode and a CSV output.
+- [ ] Test with the game: make sure UDP from Proton gets to Linux.
 - [ ] Measure the update rate.
-- [ ] Deliverable: `adapters/assetto_corsa.py` and a CSV log of one lap.
+- [ ] Deliverable: `adapters/assetto_corsa.py` (done) and a CSV log of
+      one lap.
 
 ### Step 3: Effects engine — NOT STARTED
 

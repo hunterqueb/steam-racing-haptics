@@ -50,3 +50,47 @@ Conclusion: Steam does not block or overwrite raw HID haptics, open or closed.
 - How to drive the right side alone with 0x81 and 0x83.
 - Perceived strength per level: answers were felt/not felt only.
 - FF_RUMBLE via kernel driver: needs kernel 7.3.
+
+# Assetto Corsa telemetry findings (step 2)
+
+Date: 2026-12-05. AC 1.16.4 (original AC, Proton), at
+/mnt/vol1/Games/steam/steamapps/common/assettocorsa. Content Manager and
+CSP are installed.
+
+## Struct layouts come from acs.pdb
+
+AC ships acs.pdb (debug symbols). `llvm-pdbutil dump --types acs.pdb`
+gives the exact struct layouts.
+
+- `SPageFilePhysics` (acpmf_physics) is 592 bytes. The last field is
+  `currentMaxRpm` (int, offset 588). It has `wheelSlip[4]` (offset 56)
+  and `abs` (offset 252, the ABS setting, not ABS in action).
+- It does NOT have `kerbVibration`, `slipVibration`, `gVibration`,
+  `absVibration`, `ABSInAction` or `TCInAction`. These fields are in
+  ACC only. simapi `acdata.h` uses the ACC struct, which is larger.
+- `SPageFileStatic` is 684 bytes, `SPageFileGraphic` is 304 bytes.
+
+## UDP remote telemetry (port 9996)
+
+AC has a built-in UDP server. A client sends `Handshaker` (3 x int32:
+identifier, version, operationId). Operation ids: 0 handshake,
+1 subscribe update, 3 dismiss (from community docs; to be confirmed
+with the game).
+
+- `HandshakerResponse`: 408 bytes. Names are `wchar_t[50]` (UTF-16LE).
+- `RTCarInfo`: 328 bytes. Has `isAbsInAction` (offset 21),
+  `isTcInAction` (22), and for each wheel `slipRatio` (132),
+  `slipAngle` (100), `tyreSlip` (148), `ndSlip` (164), `load` (180),
+  `suspensionHeight` (292), `wheelAngularSpeed` (84).
+- No field gives kerbs. Make the kerb effect from `suspensionHeight` and
+  `load` (high-pass filter) in step 3.
+
+Why UDP and not shared memory: under Proton, shared memory needs a
+bridge .exe in the game prefix (simshmbridge). UDP needs nothing, and
+it has the ABS and TC in-action flags.
+
+## Open
+
+- Live test: does UDP from AC under Proton get to Linux, and at what
+  rate? Tested only with a fake server so far (333 packets/s in, 100
+  samples/s out).

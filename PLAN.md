@@ -76,21 +76,52 @@ Change of method: AC shared memory does not have the vibration fields
       `results/ac-suzuka-gt3-lap.csv` (one lap, 100 Hz) with the raw
       `results/ac-suzuka-gt3-lap.bin` for replay.
 
-### Step 3: Effects engine — NOT STARTED
+### Step 3: Effects engine — CODE DONE, LIVE TUNING OPEN
 
 Constraint (conflict test, see FINDINGS.md): AC's own rumble comes
 through Steam Input on the same 0x80 rumble motors. When both send, our
 rumble is not steady. Tones (0x83) are clear over AC's rumble.
 
-- Put ABS, slip and kerbs on 0x81 pulse, 0x83 tone and 0x84 sweep.
+- Put ABS, slip and kerbs on 0x81 pulse and 0x83 tone.
 - Use 0x80 rumble only if the user sets AC vibration to 0. Tell the
   user this in the setup notes.
 
-- [ ] Define a game-independent telemetry frame.
-- [ ] Implement ABS, front slip, rear slip, kerbs and gear shift.
-- [ ] Add a mixer with priority and per-effect gain.
-- [ ] Add a TOML config file for gains and on/off switches.
-- [ ] Test on track and tune.
+- [x] Define a game-independent telemetry frame (`effects.Frame`,
+      made by `adapters.assetto_corsa.to_frame`).
+- [x] Implement ABS, front slip, rear slip, kerbs and gear shift.
+- [x] Add a mixer with priority and per-effect gain.
+- [x] Add a TOML config file for gains and on/off switches
+      (`haptics.example.toml`).
+- [x] Test against the replay lap (`python3 effects.py stats
+      results/ac-suzuka-gt3-lap.bin`, and `python3 effects.py selftest`).
+- [ ] Feel test at the desk: `python3 effects.py replay
+      results/ac-suzuka-gt3-lap.bin` (AC closed).
+- [ ] Test on track with AC rumble on, and tune.
+
+Effect design (`effects.py`):
+
+| Effect | Signal | Report | Feel |
+|---|---|---|---|
+| ABS | `isAbsInAction` | 0x81 pulse, 8 ms on, 12 ms off | 50 Hz pulse train |
+| Oversteer | rear minus front `ndSlip`, rear above 1.0 | 0x83, 320 Hz, 10 Hz LFO | high wobble |
+| Understeer | front minus rear `ndSlip`, front above 1.2 | 0x83, 160 Hz, steady, left side | steady buzz |
+| Kerbs | high-pass (5 Hz) of the left/right suspension difference | 0x83, 80 Hz, 30 Hz LFO, -24 to -12 dB | low and rough |
+| Gear shift | change of `gear` | 0x81, one 15 ms pulse | one tap |
+
+- `ndSlip` is 0 below 15 km/h and is limited to 3.
+- Only "both" and "left" side codes are known, so all effects touch the
+  left actuator. The mixer plays one effect at a time, in the priority
+  order ABS, oversteer, understeer, kerb, shift.
+- Each effect stays on for at least 0.1 s (no fast on/off changes).
+- Tones are 60 ms long and are sent again each 40 ms while active. Thus
+  an effect stops in 60 ms when the program stops.
+- The kerb signal uses the left/right difference, because braking and
+  turn-in move both sides of the car.
+
+Replay result (Suzuka lap, 131.8 s): ABS 5.3 % of the time,
+oversteer 4.9 %, understeer 6.3 %, kerbs 7.3 %, gear shift 0.3 %
+(time that each effect plays). 8 reports/s on average. All values are
+first guesses. Tune them by feel.
 
 ### Step 4: Structure for release — NOT STARTED
 

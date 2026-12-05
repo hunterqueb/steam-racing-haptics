@@ -1,0 +1,24 @@
+# Example config for effects.py. Copy it, change values, and run:
+#   python3 effects.py live --config haptics.toml
+# Each key is optional. The defaults are in effects.py (DEFAULTS).
+
+[output]
+# Set to true only if AC vibration is 0. Then kerbs use the rumble motors.
+rumble_motors = false
+
+[abs]
+on = true
+
+[understeer]
+gain_max_db = -3
+
+[oversteer]
+gain_max_db = 0
+
+[kerb]
+# Higher onset = fewer kerb effects.
+onset = 0.005
+gain_max_db = -12
+
+[shift]
+on = true

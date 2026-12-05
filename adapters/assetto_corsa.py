@@ -228,6 +228,15 @@ def samples(source, rate_hz):
             next_tick = time.monotonic()
 
 
+def to_frame(sample):
+    """Make a game-independent effects.Frame from a sample."""
+    from effects import Frame
+    nd = sample["nd_slip"]
+    return Frame(speed_kmh=sample["speed_kmh"], abs=sample["abs_in_action"],
+                 slip_front=(nd[0] + nd[1]) / 2, slip_rear=(nd[2] + nd[3]) / 2,
+                 susp=sample["suspension_height"], gear=sample["gear"])
+
+
 def flat_row(sample):
     """Make one CSV row from a sample. Wheel fields become 4 columns."""
     row = {}

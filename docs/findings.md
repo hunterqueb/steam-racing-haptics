@@ -107,9 +107,9 @@ it has the ABS and TC in-action flags.
   values at low speed and in burnouts. Limit them in step 3.
 - `suspensionHeight`: 0.001 to 0.11 m. `load`: median 4090 N.
 - Names in the handshake response end with "%". The reader removes it.
-- Lap: 2:16.858 (first lap). The second lap (lap_count 1, 131.8 s) is
-  in results/ac-suzuka-gt3-lap.{bin,csv}. The full session log
-  (results/ac-live.bin, 51 MB) stays on the local disk only.
+- Lap: 2:16.858 (first lap). The logs of this session (the second
+  lap, 131.8 s, and the full session) stay on the local disk only.
+  They are not in the repository.
 
 # Conflict with AC rumble through Steam Input (tools/conflict_test.py)
 

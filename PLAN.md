@@ -72,9 +72,9 @@ Change of method: AC shared memory does not have the vibration fields
 - [x] Test with the game: UDP from Proton gets to Linux with no setup.
 - [x] Measure the update rate: approximately 330-360 packets/s while
       driving, sent in groups at approximately 100 Hz.
-- [x] Deliverable: `steam_racing_haptics/games/assetto_corsa.py` and
-      `results/ac-suzuka-gt3-lap.csv` (one lap, 100 Hz) with the raw
-      `results/ac-suzuka-gt3-lap.bin` for replay.
+- [x] Deliverable: `steam_racing_haptics/games/assetto_corsa.py`. The
+      test lap log (`results/ac-suzuka-gt3-lap.bin`, 131.8 s) is on the
+      local disk only, not in git.
 
 ### Step 3: Effects engine — DONE
 
@@ -124,7 +124,7 @@ oversteer 4.9 %, understeer 6.3 %, kerbs 7.3 %, gear shift 0.3 %
 (time that each effect plays). 8 reports/s on average. All values are
 first guesses. Tune them by feel.
 
-### Step 4: Structure for release — DONE (except license)
+### Step 4: Structure for release — DONE
 
 - [x] Keep game adapters separate from haptic backends. Package
       `steam_racing_haptics`: `engine.py` (game-independent),
@@ -145,11 +145,9 @@ first guesses. Tune them by feel.
       Hardware tools are in `tools/` (`python3 -m tools.probe`).
 - [x] Check: the `stats` output and the report stream on the Suzuka lap
       are the same as before the change (1059 reports, byte for byte).
-- [ ] Select a license. Decision for Hunter.
-- [ ] Decide what to do with the 23 MB of test logs in the git history
-      (`results/ac-suzuka-gt3-lap.bin` 16 MB, `.csv` 7.3 MB). The CSV
-      can be made again from the .bin. To remove them from the history,
-      rewrite it before the first push. Decision for Hunter.
+- [x] License: BSD 3-Clause (`LICENSE`).
+- [x] Remove the test lap logs (23 MB) from the git history. Logs stay
+      local (`.gitignore`).
 
 ### Step 5: Windows — NOT STARTED
 
@@ -168,6 +166,8 @@ first guesses. Tune them by feel.
 |---|---|
 | 2026-12-05 | Python for the proof of concept. |
 | 2026-12-05 | Linux first, Assetto Corsa first. |
+| 2026-12-05 | License: BSD 3-Clause. |
+| 2026-12-05 | Test logs stay out of git. |
 | 2026-12-05 | No runtime dependencies (stdlib only). Backends and game adapters are plain modules with a documented contract, no base classes. |
 
 ## Sources

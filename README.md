@@ -103,14 +103,14 @@ Other modes:
 | `steam-racing-haptics replay FILE` | Play a telemetry log in real time. Use this to feel the effects with the game closed. |
 | `steam-racing-haptics stats FILE` | Run a log fast and show how often each effect plays. |
 
-To record a log, use the AC adapter alone:
+To record a log for replay and stats, use the AC adapter alone. Drive
+one lap, then push Ctrl+C:
 
 ```bash
 python3 -m steam_racing_haptics.games.assetto_corsa live --log my-lap.bin
 ```
 
-The repository has one recorded lap for tests:
-`results/ac-suzuka-gt3-lap.bin` (GT3 car, Suzuka).
+A log is approximately 120 kB for each second. Do not add logs to git.
 
 ## Configuration
 
@@ -183,4 +183,4 @@ python3 -m tools.probe info
 
 ## License
 
-Not selected yet.
+BSD 3-Clause. See [LICENSE](LICENSE).

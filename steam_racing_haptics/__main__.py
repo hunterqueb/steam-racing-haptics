@@ -58,7 +58,10 @@ def run(game, source, cfg, dry=False):
                     hid.send(rid, *fields)
             if t - last_print >= 0.5:
                 last_print = t
-                lv = " ".join(f"{e[:4]} {v:.2f}"
+                if frame is None:
+                    print("waiting for game data ...", flush=True)
+                    continue
+                lv =" ".join(f"{e[:4]} {v:.2f}"
                               for e, v in engine.levels.items())
                 playing = engine.sent[0] if engine.sent else "-"
                 print(f"{playing:10} {lv}", flush=True)

@@ -45,9 +45,23 @@ Same 55 tests. Same results as Steam open, with these differences:
 
 Conclusion: Steam does not block or overwrite raw HID haptics, open or closed.
 
+### Side codes: resolved (2026-12-05)
+
+The Linux hid-steam driver (v7.3 and mainline, STEAM_QUIRK_IBEX for
+28DE:1302/1303) sends report 0x81 with side 0 = right, 1 = left,
+2 = both (it swaps STEAM_PAD_LEFT/RIGHT "for legacy reasons"). Our probe
+agrees for 1 (left) and 2 (both). For side 0 the probe answer was
+"both" (one trial). The driver uses 0 for the right actuator only, so
+the probable cause is that the right pulse is felt through the shell.
+The driver does not use side 3. Do not use it.
+
+SteamHapticsSinger uses 0x83 side codes 0-4 (it adds codes 3 and 4 for
+a second actuator pair). It does not confirm left/right for 0x83. Test
+0x83 sides 0, 1 and 2 again and record the side.
+
 ## Open
 
-- How to drive the right side alone with 0x81 and 0x83.
+- Confirm 0x83 side codes 0/1/2 by feel (expected: same as 0x81).
 - Perceived strength per level: answers were felt/not felt only.
 - FF_RUMBLE via kernel driver: needs kernel 7.3.
 

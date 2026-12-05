@@ -13,7 +13,7 @@ Windows and for more games is planned (see [PLAN.md](PLAN.md)).
 | Effect | Feel |
 |---|---|
 | ABS | Fast pulse train (50 Hz) |
-| Oversteer (rear slides) | High tone with a wobble |
+| Oversteer (rear slides) | High tone with a wobble, right side |
 | Understeer (front slides) | Steady buzz, left side |
 | Kerbs | Low, rough tone |
 | Gear shift | One short tap |

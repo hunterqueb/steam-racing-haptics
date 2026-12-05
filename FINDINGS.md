@@ -31,9 +31,22 @@ Steam was running and did not block or overwrite any output report.
 Usable tone band: approximately 80-1000 Hz (bound between 40-80 Hz and
 1000-2000 Hz). Rumble must be sent again every 40 ms.
 
+## Raw HID results, Steam closed (results/hid-steam-closed-*.json)
+
+Same 55 tests. Same results as Steam open, with these differences:
+
+- LFO 20 Hz and 40 Hz were felt with Steam closed, not felt with Steam open.
+  One trial each, so this can be perception noise. Test again before relying
+  on it. 2000 Hz was not felt in either pass.
+- Side codes for 0x81 pulse: 0 = both, 1 = left, 2 = both, 3 = left. The
+  right side alone was never felt. One trial each. SDL (1=L, 2=R, 3=both) and
+  Linux (BOTH=2, L/R swapped) both disagree with this.
+- LFO side codes 0-3 were all felt, but the side was not recorded.
+
+Conclusion: Steam does not block or overwrite raw HID haptics, open or closed.
+
 ## Open
 
-- Side code mapping for 0x81/0x83 (0-3 -> L/R/both): not recorded.
+- How to drive the right side alone with 0x81 and 0x83.
 - Perceived strength per level: answers were felt/not felt only.
-- Steam closed pass: not run yet.
 - FF_RUMBLE via kernel driver: needs kernel 7.3.

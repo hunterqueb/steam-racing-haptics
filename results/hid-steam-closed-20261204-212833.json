@@ -1,0 +1,410 @@
+{
+ "meta": {
+  "kernel": "7.2.8-1-cachyos",
+  "hid_steam_loaded": false,
+  "hid_steam_knows_2026": {
+   "1302": false,
+   "1303": false,
+   "1304": false,
+   "1305": false
+  },
+  "steam_running": false,
+  "hidraw": [
+   {
+    "dev": "/dev/hidraw10",
+    "pid": "1302",
+    "model": "wired",
+    "name": "Valve",
+    "interface": "0",
+    "driver": "hid-generic",
+    "reports": {
+     "feature 0x01": 63,
+     "feature 0x02": 63,
+     "input 0x40": 5,
+     "input 0x41": 8,
+     "input 0x42": 53,
+     "input 0x43": 14,
+     "input 0x44": 5,
+     "input 0x45": 45,
+     "input 0x79": 1,
+     "input 0x7b": 12,
+     "output 0x80": 9,
+     "output 0x81": 7,
+     "output 0x82": 3,
+     "output 0x83": 9,
+     "output 0x84": 8,
+     "output 0x85": 3,
+     "output 0x86": 3,
+     "output 0x87": 63,
+     "output 0x88": 63,
+     "output 0x89": 63
+    }
+   }
+  ],
+  "ff_rumble_devices": [],
+  "mode": "hid",
+  "label": "steam-closed",
+  "node": {
+   "dev": "/dev/hidraw10",
+   "pid": "1302",
+   "model": "wired",
+   "name": "Valve",
+   "interface": "0",
+   "driver": "hid-generic",
+   "reports": {
+    "feature 0x01": 63,
+    "feature 0x02": 63,
+    "input 0x40": 5,
+    "input 0x41": 8,
+    "input 0x42": 53,
+    "input 0x43": 14,
+    "input 0x44": 5,
+    "input 0x45": 45,
+    "input 0x79": 1,
+    "input 0x7b": 12,
+    "output 0x80": 9,
+    "output 0x81": 7,
+    "output 0x82": 3,
+    "output 0x83": 9,
+    "output 0x84": 8,
+    "output 0x85": 3,
+    "output 0x86": 3,
+    "output 0x87": 63,
+    "output 0x88": 63,
+    "output 0x89": 63
+   }
+  }
+ },
+ "results": [
+  {
+   "test": "rumble left speed=8000",
+   "sent": "80000000401f00000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble right speed=8000",
+   "sent": "80000000000000401f00",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble left speed=20000",
+   "sent": "80000000204e00000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble right speed=20000",
+   "sent": "80000000000000204e00",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble left speed=40000",
+   "sent": "80000000409c00000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble right speed=40000",
+   "sent": "80000000000000409c00",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble left speed=65535",
+   "sent": "80000000ffff00000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble right speed=65535",
+   "sent": "80000000000000ffff00",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 intensity=0",
+   "sent": "80000000307500307500",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 intensity=16384",
+   "sent": "80000040307500307500",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 intensity=65535",
+   "sent": "8000ffff307500307500",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 gain=-12",
+   "sent": "800000003075f43075f4",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 gain=-6",
+   "sent": "800000003075fa3075fa",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 gain=0",
+   "sent": "80000000307500307500",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 gain=2",
+   "sent": "80000000307502307502",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "rumble both speed=30000 gain=4",
+   "sent": "80000000307504307504",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "pulse side=0 on=5000us off=5000us x80",
+   "sent": "8100881388135000",
+   "error": null,
+   "answer": "b"
+  },
+  {
+   "test": "pulse side=1 on=5000us off=5000us x80",
+   "sent": "8101881388135000",
+   "error": null,
+   "answer": "l"
+  },
+  {
+   "test": "pulse side=2 on=5000us off=5000us x80",
+   "sent": "8102881388135000",
+   "error": null,
+   "answer": "b"
+  },
+  {
+   "test": "pulse side=3 on=5000us off=5000us x80",
+   "sent": "8103881388135000",
+   "error": null,
+   "answer": "l"
+  },
+  {
+   "test": "pulse side=BOTH on=500us off=500us x800",
+   "sent": "8102f401f4012003",
+   "error": null,
+   "answer": "b"
+  },
+  {
+   "test": "pulse side=BOTH on=2000us off=2000us x200",
+   "sent": "8102d007d007c800",
+   "error": null,
+   "answer": "b"
+  },
+  {
+   "test": "pulse side=BOTH on=10000us off=10000us x40",
+   "sent": "8102102710272800",
+   "error": null,
+   "answer": "b"
+  },
+  {
+   "test": "pulse side=BOTH on=50000us off=50000us x8",
+   "sent": "810250c350c30800",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=0 160Hz 0dB 700ms",
+   "sent": "830000a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=1 160Hz 0dB 700ms",
+   "sent": "830100a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=2 160Hz 0dB 700ms",
+   "sent": "830200a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=3 160Hz 0dB 700ms",
+   "sent": "830300a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 20Hz 0dB 700ms",
+   "sent": "8302001400bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 40Hz 0dB 700ms",
+   "sent": "8302002800bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 80Hz 0dB 700ms",
+   "sent": "8302005000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 0dB 700ms",
+   "sent": "830200a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 320Hz 0dB 700ms",
+   "sent": "8302004001bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 640Hz 0dB 700ms",
+   "sent": "8302008002bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 1000Hz 0dB 700ms",
+   "sent": "830200e803bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 2000Hz 0dB 700ms",
+   "sent": "830200d007bc02000000",
+   "error": null,
+   "answer": "n"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz -30dB 700ms",
+   "sent": "8302e2a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz -18dB 700ms",
+   "sent": "8302eea000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz -12dB 700ms",
+   "sent": "8302f4a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz -6dB 700ms",
+   "sent": "8302faa000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 0dB 700ms",
+   "sent": "830200a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 4dB 700ms",
+   "sent": "830204a000bc02000000",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 0dB 1000ms lfo=10Hz depth=50",
+   "sent": "830200a000e8030a0032",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 0dB 1000ms lfo=10Hz depth=100",
+   "sent": "830200a000e8030a0064",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "lfo side=BOTH 160Hz 0dB 1000ms lfo=30Hz depth=100",
+   "sent": "830200a000e8031e0064",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "sweep side=BOTH 0dB 1000ms 40->400Hz",
+   "sent": "840200e80328009001",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "sweep side=BOTH 0dB 1000ms 400->40Hz",
+   "sent": "840200e80390012800",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "command side=BOTH command=0 0dB",
+   "sent": "82020000",
+   "error": null,
+   "answer": "n"
+  },
+  {
+   "test": "command side=BOTH command=1 0dB",
+   "sent": "82020100",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "command side=BOTH command=2 0dB",
+   "sent": "82020200",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "command side=BOTH command=3 0dB",
+   "sent": "82020300",
+   "error": null,
+   "answer": "n"
+  },
+  {
+   "test": "script side=BOTH script=0 0dB",
+   "sent": "85020000",
+   "error": null,
+   "answer": "n"
+  },
+  {
+   "test": "script side=BOTH script=1 0dB",
+   "sent": "85020100",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "script side=BOTH script=2 0dB",
+   "sent": "85020200",
+   "error": null,
+   "answer": "y"
+  },
+  {
+   "test": "script side=BOTH script=3 0dB",
+   "sent": "85020300",
+   "error": null,
+   "answer": "y"
+  }
+ ]
+}

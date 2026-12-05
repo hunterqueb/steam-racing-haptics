@@ -325,7 +325,9 @@ def run(source, cfg, dry=False):
         pass
     finally:
         source.close()
-        if hid:
+        # Tones and pulses stop by themselves in tone_ms. Do not write
+        # to the 0x80 motors unless they are in use (AC rumble uses them).
+        if hid and cfg["output"]["rumble_motors"]:
             hid.stop()
 
 

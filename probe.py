@@ -145,7 +145,9 @@ class Recorder:
     def ask(self, name, sent, error=None):
         if error:
             print("  WRITE FAILED: %s" % error)
-        answer = input("  felt? > ").strip()
+        answer = ""
+        while not answer:  # A blank answer is ambiguous. Ask again.
+            answer = input("  felt? (n, or L/R/B + 0-5) > ").strip()
         if answer.lower() == "q":
             raise KeyboardInterrupt
         self.data["results"].append(

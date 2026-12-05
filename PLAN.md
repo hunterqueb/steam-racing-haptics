@@ -78,6 +78,14 @@ Change of method: AC shared memory does not have the vibration fields
 
 ### Step 3: Effects engine — NOT STARTED
 
+Constraint (conflict test, see FINDINGS.md): AC's own rumble comes
+through Steam Input on the same 0x80 rumble motors. When both send, our
+rumble is not steady. Tones (0x83) are clear over AC's rumble.
+
+- Put ABS, slip and kerbs on 0x81 pulse, 0x83 tone and 0x84 sweep.
+- Use 0x80 rumble only if the user sets AC vibration to 0. Tell the
+  user this in the setup notes.
+
 - [ ] Define a game-independent telemetry frame.
 - [ ] Implement ABS, front slip, rear slip, kerbs and gear shift.
 - [ ] Add a mixer with priority and per-effect gain.

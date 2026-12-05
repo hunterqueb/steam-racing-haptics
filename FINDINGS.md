@@ -110,3 +110,22 @@ it has the ABS and TC in-action flags.
 - Lap: 2:16.858 (first lap). The second lap (lap_count 1, 131.8 s) is
   in results/ac-suzuka-gt3-lap.{bin,csv}. The full session log
   (results/ac-live.bin, 51 MB) stays on the local disk only.
+
+# Conflict with AC rumble through Steam Input (conflict_test.py)
+
+Date: 2026-12-05. AC running, AC vibration at its default setting, Steam
+Input active. One trial each. Answers from the driver:
+
+| Phase | We send | AC | Result |
+|---|---|---|---|
+| 1 | nothing | burnout | AC rumble is felt (Steam Input sends it). |
+| 2 | 0x80 left rumble, steady | car stopped | Steady for 15 s. Steam does not send rumble zeros when AC is quiet. |
+| 3 | 0x80 left rumble, steady | burnout | Not steady. AC's rumble and ours use the same motors and interrupt each other. |
+| 4 | 0x83 160 Hz tone, 1 per s | burnout | Tones felt clearly over AC's rumble. |
+
+Conclusion: 0x80 rumble and AC rumble cannot be used at the same time.
+The tone/pulse haptics (0x81, 0x83, 0x84) can be used with AC rumble on.
+If we use 0x80, AC vibration must be set to 0.
+
+Not tested: 0x81 pulse and 0x84 sweep during AC rumble (expected to be
+the same as 0x83). The telemetry summary of this run was not saved.

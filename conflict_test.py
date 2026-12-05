@@ -30,8 +30,9 @@ PHASES = (
 
 def marker(hid, count):
     """Send a short pulse train: one pulse for each phase number."""
-    hid.send(PULSE, 0, 40000, 160000, count)
-    time.sleep(0.2 * count + 1.0)
+    # on_us and off_us are uint16, so each must be 65535 or less.
+    hid.send(PULSE, 0, 40000, 60000, count)
+    time.sleep(0.1 * count + 1.0)
 
 
 def run_phase(hid, ac, effect):

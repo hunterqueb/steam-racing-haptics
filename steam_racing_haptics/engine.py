@@ -16,7 +16,8 @@ import copy
 import tomllib
 from collections import namedtuple
 
-from .controller import BOTH, LEFT, LFO, PULSE, RUMBLE, RUMBLE_RESEND_S
+from .controller import (BOTH, LEFT, LFO, PULSE, RIGHT, RUMBLE,
+                         RUMBLE_RESEND_S)
 
 # One telemetry frame, game-independent.
 # slip_front and slip_rear: normalized slip of the axle. 1.0 is
@@ -29,8 +30,9 @@ RATE_HZ = 100.0
 
 # Defaults. A TOML file can change any value (see load_config).
 # Priority: the first effect in this order that is active wins. All
-# effects use the left actuator (no right-only code yet), so only one
-# effect can play at a time.
+# effects use the same actuators, so only one effect can play at a
+# time. Understeer (front) uses the left side and oversteer (rear) uses
+# the right side, so you can feel which axle slides.
 DEFAULTS = {
     "output": {
         # Send a running effect again after this time (s).
@@ -51,7 +53,7 @@ DEFAULTS = {
         "on_us": 8000, "off_us": 12000,
     },
     "oversteer": {
-        "on": True, "side": BOTH,
+        "on": True, "side": RIGHT,
         # Active when rear slip is more than front slip by "onset".
         # Full strength at "full". Rear slip must be more than
         # "min_slip" (the tyres slide).

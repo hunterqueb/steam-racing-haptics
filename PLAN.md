@@ -50,8 +50,8 @@ Find out what we can control and how.
 - [x] Deliverable: `tools/probe.py` and `docs/findings.md`.
 
 Result: raw hidraw haptics work with Steam open or closed. No sudo and no
-kernel 7.3 are necessary. Open item: the pulse code for the right side
-only is not known yet. Details are in docs/findings.md.
+kernel 7.3 are necessary. Side codes (from Linux hid-steam): 0 = right,
+1 = left, 2 = both. Details are in docs/findings.md.
 
 ### Step 2: AC telemetry reader — DONE
 
@@ -104,15 +104,16 @@ Effect design (`steam_racing_haptics/engine.py`):
 | Effect | Signal | Report | Feel |
 |---|---|---|---|
 | ABS | `isAbsInAction` | 0x81 pulse, 8 ms on, 12 ms off | 50 Hz pulse train |
-| Oversteer | rear minus front `ndSlip`, rear above 1.0 | 0x83, 320 Hz, 10 Hz LFO | high wobble |
+| Oversteer | rear minus front `ndSlip`, rear above 1.0 | 0x83, 320 Hz, 10 Hz LFO, right side | high wobble |
 | Understeer | front minus rear `ndSlip`, front above 1.2 | 0x83, 160 Hz, steady, left side | steady buzz |
 | Kerbs | high-pass (5 Hz) of the left/right suspension difference | 0x83, 80 Hz, 30 Hz LFO, -24 to -12 dB | low and rough |
 | Gear shift | change of `gear` | 0x81, one 15 ms pulse | one tap |
 
 - `ndSlip` is 0 below 15 km/h and is limited to 3.
-- Only "both" and "left" side codes are known, so all effects touch the
-  left actuator. The mixer plays one effect at a time, in the priority
-  order ABS, oversteer, understeer, kerb, shift.
+- Side codes: 0 = right, 1 = left, 2 = both. Understeer is left,
+  oversteer is right, the other effects are both. The mixer plays one
+  effect at a time, in the priority order ABS, oversteer, understeer,
+  kerb, shift.
 - Each effect stays on for at least 0.1 s (no fast on/off changes).
 - Tones are 60 ms long and are sent again each 40 ms while active. Thus
   an effect stops in 60 ms when the program stops.
@@ -156,7 +157,6 @@ first guesses. Tune them by feel.
 
 ## Open questions
 
-- What is the pulse code for the right actuator only?
 - What does the 0x80 rumble report contain (byte layout)?
 - Is the latency acceptable over BLE and over the puck?
 

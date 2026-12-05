@@ -36,9 +36,12 @@ FORMATS = {
 # The firmware stops the motors after approximately 50 ms. Send again at 40 ms.
 RUMBLE_RESEND_S = 0.040
 
-# Side codes for 0x81 and 0x83 (docs/findings.md): 0 = both, 1 = left.
-# The code for the right side only is not known yet.
-BOTH, LEFT = 0, 1
+# Side codes for 0x81 and 0x83. These are the values that the Linux
+# hid-steam driver (v7.3, STEAM_QUIRK_IBEX) writes in report 0x81 for
+# the 2026 controller: it swaps LEFT (0) and RIGHT (1) before it sends.
+# Thus 0 = right, 1 = left, 2 = both. Do not use 0 for "both": the
+# probe felt side 0 as "both", but it is the right actuator only.
+RIGHT, LEFT, BOTH = 0, 1, 2
 
 
 def pack(rid, fields, length=None):

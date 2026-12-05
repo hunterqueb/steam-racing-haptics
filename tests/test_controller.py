@@ -3,8 +3,9 @@
 import struct
 import unittest
 
-from steam_racing_haptics.controller import (COMMAND, FORMATS, LFO, PULSE,
-                                             RUMBLE, SCRIPT, SWEEP, pack)
+from steam_racing_haptics.controller import (BOTH, COMMAND, FORMATS, LEFT,
+                                             LFO, PULSE, RIGHT, RUMBLE,
+                                             SCRIPT, SWEEP, pack)
 from steam_racing_haptics.linux_hidraw import parse_report_lengths
 
 
@@ -25,6 +26,10 @@ class ControllerTest(unittest.TestCase):
                  SCRIPT: 4}
         for rid, size in sizes.items():
             self.assertEqual(struct.calcsize(FORMATS[rid]), size, hex(rid))
+
+    def test_side_codes(self):
+        # Same as Linux hid-steam for the 2026 controller.
+        self.assertEqual((RIGHT, LEFT, BOTH), (0, 1, 2))
 
     def test_pack(self):
         self.assertEqual(pack(RUMBLE, (0, 0, 0x1234, -1, 0, 0)).hex(),

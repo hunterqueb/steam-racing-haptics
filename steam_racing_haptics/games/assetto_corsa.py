@@ -8,10 +8,9 @@ The struct layouts below come from acs.pdb of AC 1.16.4 (the debug
 symbols that Kunos ships with the game). The physics shared memory page
 of AC has no kerb, slip or ABS vibration fields, so we do not use it.
 
-Usage:
-    python3 -m adapters.assetto_corsa live [--log FILE] [--csv FILE]
-    python3 -m adapters.assetto_corsa replay FILE [--speed X] [--csv FILE]
-    python3 -m adapters.assetto_corsa selftest
+Use this module alone to record and decode telemetry:
+    python3 -m steam_racing_haptics.games.assetto_corsa live [--log FILE] [--csv FILE]
+    python3 -m steam_racing_haptics.games.assetto_corsa replay FILE [--speed X] [--csv FILE]
 """
 
 import argparse
@@ -20,6 +19,9 @@ import socket
 import struct
 import sys
 import time
+
+from ..engine import Frame
+from . import samples
 
 AC_ADDR = ("127.0.0.1", 9996)
 
@@ -34,8 +36,8 @@ HANDSHAKE_RESPONSE = struct.Struct("<100s100sii100s100s")
 
 # RTCarInfo, 328 bytes. gear: 0 = reverse, 1 = neutral, 2 = first gear.
 # tyreSlip is always 0. slipRatio and ndSlip have very large values at
-# low speed, so limit them before use. Each "4f" group is one value for each wheel,
-# in the order FL, FR, RL, RR.
+# low speed, so limit them before use. Each "4f" group is one value for
+# each wheel, in the order FL, FR, RL, RR.
 WHEEL_FIELDS = (
     "wheel_angular_speed", "slip_angle", "slip_angle_contact_patch",
     "slip_ratio", "tyre_slip", "nd_slip", "load", "dy", "mz",
@@ -60,11 +62,6 @@ LOG_HEADER = struct.Struct("<d")
 
 # Send the handshake again when no packet comes for this time (seconds).
 STALE_TIMEOUT = 2.0
-
-# Drop the sample when no packet comes for this time (seconds). This
-# stops old data (for example, from a paused game) from driving effects.
-SAMPLE_TIMEOUT = 0.25
-
 
 def parse_car_info(data):
     """Decode one RTCarInfo packet. Return a dict.
@@ -199,38 +196,9 @@ class ReplaySource:
         pass
 
 
-def samples(source, rate_hz):
-    """Yield (time, sample) at a fixed rate.
-
-    The sample is the latest packet, decoded. It is None until the first
-    packet comes, and None again when packets stop for SAMPLE_TIMEOUT.
-    The rate does not change with the rate that AC sends.
-    """
-    period = 1.0 / rate_hz
-    sample = None
-    last_packet = 0.0
-    next_tick = time.monotonic()
-    while not getattr(source, "done", False):
-        raw = source.poll()
-        if raw is not None:
-            sample = parse_car_info(raw)
-            last_packet = time.monotonic()
-        elif time.monotonic() - last_packet > SAMPLE_TIMEOUT:
-            sample = None
-        yield next_tick, sample
-        next_tick += period
-        delay = next_tick - time.monotonic()
-        if delay > 0:
-            time.sleep(delay)
-        else:
-            # We are late (for example, after a pause). Do not try to
-            # catch up with a burst of ticks.
-            next_tick = time.monotonic()
-
-
-def to_frame(sample):
-    """Make a game-independent effects.Frame from a sample."""
-    from effects import Frame
+def to_frame(raw):
+    """Make a game-independent Frame from one raw RTCarInfo packet."""
+    sample = parse_car_info(raw)
     nd = sample["nd_slip"]
     return Frame(speed_kmh=sample["speed_kmh"], abs=sample["abs_in_action"],
                  slip_front=(nd[0] + nd[1]) / 2, slip_rear=(nd[2] + nd[3]) / 2,
@@ -256,7 +224,7 @@ def run(source, rate_hz, csv_path=None):
     last_print = time.monotonic()
     last_count = 0
     try:
-        for t, sample in samples(source, rate_hz):
+        for t, sample in samples(source, rate_hz, parse_car_info):
             if sample is not None and csv_file:
                 row = {"t": round(t, 4), **flat_row(sample)}
                 if writer is None:
@@ -287,34 +255,6 @@ def status_line(source, sample, pps):
             f"{source.info}")
 
 
-def selftest():
-    """Check the struct sizes and a packet round trip."""
-    assert HANDSHAKER.size == 12
-    assert HANDSHAKE_RESPONSE.size == 408
-    assert CAR_INFO.size == 328
-    n_values = len(SCALAR_FIELDS) + 4 * len(WHEEL_FIELDS) + len(TAIL_FIELDS)
-    values = [b"a", 328, 100.0, 62.0, 27.0,
-              True, True, False, True, False, False,
-              1.0, -0.5, 0.25, 1000, 2000, 3000, 4,
-              0.5, 0.75, 0.0, 6500.0, -0.1, 3, 0.3]
-    values += [float(i) for i in range(n_values - len(values))]
-    packet = CAR_INFO.pack(*values)
-    # Check offsets from acs.pdb: isAbsInAction at 21, gear at 76,
-    # slipRatio at 132, carCoordinates at 316.
-    assert packet[21] == 1
-    assert struct.unpack_from("<i", packet, 76)[0] == 3
-    sample = parse_car_info(packet)
-    assert sample["abs_in_action"] is True and sample["gear"] == 3
-    assert struct.unpack_from("<4f", packet, 132) == sample["slip_ratio"]
-    assert struct.unpack_from("<f", packet, 316)[0] == sample["car_x"]
-    resp = HANDSHAKE_RESPONSE.pack(
-        "ks_mazda_mx5%x".encode("utf-16-le"), b"", 1, 1,
-        "magione".encode("utf-16-le"), b"")
-    info = parse_handshake_response(resp)
-    assert info["car"] == "ks_mazda_mx5" and info["track"] == "magione"
-    print("selftest OK")
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -327,12 +267,8 @@ def main(argv=None):
         p.add_argument("--rate", type=float, default=100.0,
                        help="output rate in Hz (default 100)")
         p.add_argument("--csv", help="write decoded samples to this file")
-    sub.add_parser("selftest", help="check the decoder")
     args = parser.parse_args(argv)
 
-    if args.mode == "selftest":
-        selftest()
-        return 0
     if args.mode == "live":
         source = LiveSource(log_path=args.log)
     else:

@@ -54,7 +54,7 @@ Conclusion: Steam does not block or overwrite raw HID haptics, open or closed.
 # Assetto Corsa telemetry findings (step 2)
 
 Date: 2026-12-05. AC 1.16.4 (original AC, Proton), at
-/mnt/vol1/Games/steam/steamapps/common/assettocorsa. Content Manager and
+<Steam library>/steamapps/common/assettocorsa. Content Manager and
 CSP are installed.
 
 ## Struct layouts come from acs.pdb
@@ -111,7 +111,7 @@ it has the ABS and TC in-action flags.
   in results/ac-suzuka-gt3-lap.{bin,csv}. The full session log
   (results/ac-live.bin, 51 MB) stays on the local disk only.
 
-# Conflict with AC rumble through Steam Input (conflict_test.py)
+# Conflict with AC rumble through Steam Input (tools/conflict_test.py)
 
 Date: 2026-12-05. AC running, AC vibration at its default setting, Steam
 Input active. One trial each. Answers from the driver:

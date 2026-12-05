@@ -1,6 +1,7 @@
-# Example config for effects.py. Copy it, change values, and run:
-#   python3 effects.py live --config haptics.toml
-# Each key is optional. The defaults are in effects.py (DEFAULTS).
+# Example config. Copy it, change values, and run:
+#   steam-racing-haptics live --config haptics.toml
+# Each key is optional. The defaults are in
+# steam_racing_haptics/engine.py (DEFAULTS).
 
 [output]
 # Set to true only if AC vibration is 0. Then kerbs use the rumble motors.

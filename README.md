@@ -1,0 +1,186 @@
+# steam-racing-haptics
+
+Sim-racing haptic feedback on the 2026 Steam Controller. The program
+reads telemetry from the game and sends haptic effects to the
+controller. You feel ABS, tire slip, kerbs and gear shifts, as with a
+force-feedback wheel or a bass shaker.
+
+Status: early. It works on Linux with Assetto Corsa (AC). Support for
+Windows and for more games is planned (see [PLAN.md](PLAN.md)).
+
+## Effects
+
+| Effect | Feel |
+|---|---|
+| ABS | Fast pulse train (50 Hz) |
+| Oversteer (rear slides) | High tone with a wobble |
+| Understeer (front slides) | Steady buzz, left side |
+| Kerbs | Low, rough tone |
+| Gear shift | One short tap |
+
+Only one effect plays at a time. The priority order is the order in the
+table. Each effect feels different, so you can know which one plays.
+
+## Requirements
+
+- Linux.
+- Python 3.11 or later. No other Python packages are necessary.
+- A 2026 Steam Controller: wired USB, Bluetooth or the wireless puck.
+  The tests were done with wired USB only.
+- Assetto Corsa (the original game, not ACC). It can run under Proton.
+
+You do not need a special kernel. The program writes to the raw HID
+node of the controller (`/dev/hidrawN`). Steam can run at the same
+time.
+
+## Install
+
+```bash
+git clone <repository URL>
+cd steam-racing-haptics
+pip install --user .
+```
+
+You can also run it from the source folder with no install:
+
+```bash
+python3 -m steam_racing_haptics live
+```
+
+## Permissions
+
+The program must have write access to the hidraw node of the
+controller. If Steam is installed from your distribution packages, its
+udev rules (package `steam-devices` or similar) give this access. You
+do not need sudo.
+
+If you get "No write access" or "No Steam Controller hidraw node
+found" while the controller is connected, add this udev rule:
+
+```bash
+sudo tee /etc/udev/rules.d/60-steam-racing-haptics.rules <<'EOF'
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="000[356]:28DE:*", MODE="0660", TAG+="uaccess"
+EOF
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
+Then disconnect the controller and connect it again.
+
+## Game setup: Assetto Corsa
+
+AC has a UDP telemetry server on port 9996. The program connects to it
+on 127.0.0.1. Under Proton this works with no setup. You do not need a
+bridge program or a shared-memory tool in the Proton prefix.
+
+AC also sends its own rumble through Steam Input to the rumble motors
+of the controller. Our effects use the other haptic outputs (pulse and
+tone), so both can operate at the same time. Do not change the AC
+vibration setting.
+
+Optional: to put kerbs on the rumble motors, set the AC vibration to 0
+first. Then set `rumble_motors = true` in your config file. If you do
+not set the AC vibration to 0, the two rumble signals interrupt each
+other.
+
+## Use
+
+1. Connect the controller.
+2. Start the program:
+
+   ```bash
+   steam-racing-haptics live
+   ```
+
+3. Start AC and drive. The program waits until the car is on track.
+4. Push Ctrl+C to stop.
+
+Other modes:
+
+| Command | Function |
+|---|---|
+| `steam-racing-haptics live --dry` | Read the game, but send nothing to the controller. |
+| `steam-racing-haptics replay FILE` | Play a telemetry log in real time. Use this to feel the effects with the game closed. |
+| `steam-racing-haptics stats FILE` | Run a log fast and show how often each effect plays. |
+
+To record a log, use the AC adapter alone:
+
+```bash
+python3 -m steam_racing_haptics.games.assetto_corsa live --log my-lap.bin
+```
+
+The repository has one recorded lap for tests:
+`results/ac-suzuka-gt3-lap.bin` (GT3 car, Suzuka).
+
+## Configuration
+
+Copy [haptics.example.toml](haptics.example.toml) to `haptics.toml`.
+Change the values. Then start the program with the file:
+
+```bash
+steam-racing-haptics live --config haptics.toml
+```
+
+All keys are optional. The defaults and an explanation of each key are
+in `DEFAULTS` in
+[steam_racing_haptics/engine.py](steam_racing_haptics/engine.py). The
+program stops with an error if a key is not known.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `steam_racing_haptics/engine.py` | Effects engine. Game-independent. It changes telemetry frames into haptic reports. It does no I/O. |
+| `steam_racing_haptics/games/` | Game adapters. One module for each game. |
+| `steam_racing_haptics/controller.py` | Report layouts of the controller, and the selection of the backend for the operating system. |
+| `steam_racing_haptics/linux_hidraw.py` | Linux backend (raw hidraw). |
+| `tools/` | Hardware test tools (probe, rumble conflict test). |
+| `docs/findings.md` | Hardware and telemetry test results. |
+| `tests/` | Unit tests. |
+
+## Add a game
+
+1. Write a module in `steam_racing_haptics/games/`. It must have a
+   `LiveSource`, a `ReplaySource` and a `to_frame()` function. The
+   contract is in
+   [games/\_\_init\_\_.py](steam_racing_haptics/games/__init__.py).
+   Use [assetto_corsa.py](steam_racing_haptics/games/assetto_corsa.py)
+   as an example.
+2. Add the module to `GAMES` in the same file.
+3. Run it with `steam-racing-haptics live --game <name>`.
+
+`to_frame()` must give an `engine.Frame`: speed, ABS active, front and
+rear slip, suspension height of each wheel, and gear. Make the slip
+values so that 1.0 is approximately the peak of grip.
+
+## Add an operating system
+
+The report bytes are the same on all systems. A backend only writes
+them. A backend object must have `send(report_id, *fields)` and
+`stop()`. Use `controller.pack()` to make the bytes. Add the backend to
+`open_controller()` in
+[controller.py](steam_racing_haptics/controller.py).
+
+## Tests
+
+```bash
+python3 -m unittest
+```
+
+The hardware tools need the controller and are not unit tests:
+
+```bash
+python3 -m tools.probe info
+```
+
+## Known limits
+
+- All effects use the left actuator, or both. The code for the right
+  actuator alone is not known yet.
+- Latency over Bluetooth and over the puck is not measured.
+- The default values are first guesses that felt good on one car and
+  one track. Tune them for your car.
+
+## License
+
+Not selected yet.

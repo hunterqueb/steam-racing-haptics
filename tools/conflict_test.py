@@ -4,14 +4,15 @@ Run with AC running and the car on track. The script runs timed phases.
 A pulse train marks the start of each phase (1 to 4 pulses = phase 1 to 4).
 The script also records AC telemetry, so we can see what the car did.
 
-    /usr/bin/python3 conflict_test.py
+    python3 -m tools.conflict_test   (from the repository root)
 """
 
 import time
 
-from adapters.assetto_corsa import LiveSource, parse_car_info
-from probe import (Hid, LFO, PULSE, RUMBLE, RUMBLE_RESEND_S, report_length,
-                   valve_hidraw_nodes)
+from steam_racing_haptics.controller import (LFO, PULSE, RUMBLE,
+                                             RUMBLE_RESEND_S)
+from steam_racing_haptics.games.assetto_corsa import LiveSource, parse_car_info
+from steam_racing_haptics.linux_hidraw import open_first
 
 PHASE_S = 15.0
 GAP_S = 6.0
@@ -64,11 +65,7 @@ def run_phase(hid, ac, effect):
 
 
 def main():
-    nodes = [n for n in valve_hidraw_nodes()
-             if report_length(n, RUMBLE) is not None]
-    if not nodes:
-        raise SystemExit("No Valve hidraw node found. Connect the controller.")
-    hid = Hid(nodes[0])
+    hid = open_first(RUMBLE)
     ac = LiveSource()
     for name, todo, _ in PHASES:
         print(f"Phase {name}: {todo}")

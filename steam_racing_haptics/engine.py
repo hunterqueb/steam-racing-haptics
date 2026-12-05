@@ -1,28 +1,22 @@
 """Make haptic effects on the 2026 Steam Controller from racing telemetry.
 
 The engine is game-independent. It reads Frame values (see below) and
-returns raw HID output reports. A game adapter makes the frames.
+returns raw HID output reports. A game adapter (games/) makes the
+frames. A backend (controller.py) sends the reports. The engine does no
+I/O.
 
-Hard rule (conflict test, FINDINGS.md): AC sends its own rumble through
-Steam Input on the 0x80 rumble motors. Thus ABS, slip and kerbs use only
-the 0x81 pulse and 0x83 tone haptics. The 0x80 motors are used only when
-the config sets output.rumble_motors = true. Set AC vibration to 0 first.
-
-Usage:
-    python3 effects.py live [--config FILE] [--dry]
-    python3 effects.py replay FILE [--speed X] [--config FILE] [--dry]
-    python3 effects.py stats FILE [--config FILE]
-    python3 effects.py selftest
+Hard rule (conflict test, docs/findings.md): Assetto Corsa sends its own
+rumble through Steam Input on the 0x80 rumble motors. Thus ABS, slip and
+kerbs use only the 0x81 pulse and 0x83 tone haptics. The 0x80 motors are
+used only when the config sets output.rumble_motors = true. Set the game
+vibration to 0 first.
 """
 
-import argparse
 import copy
-import sys
-import time
 import tomllib
-from collections import Counter, namedtuple
+from collections import namedtuple
 
-from probe import LFO, PULSE, RUMBLE, RUMBLE_RESEND_S
+from .controller import BOTH, LEFT, LFO, PULSE, RUMBLE, RUMBLE_RESEND_S
 
 # One telemetry frame, game-independent.
 # slip_front and slip_rear: normalized slip of the axle. 1.0 is
@@ -32,10 +26,6 @@ from probe import LFO, PULSE, RUMBLE, RUMBLE_RESEND_S
 Frame = namedtuple("Frame", "speed_kmh abs slip_front slip_rear susp gear")
 
 RATE_HZ = 100.0
-
-# Side codes for 0x81 and 0x83 (FINDINGS.md): 0 = both, 1 = left.
-# The code for the right side only is not known yet.
-BOTH, LEFT = 0, 1
 
 # Defaults. A TOML file can change any value (see load_config).
 # Priority: the first effect in this order that is active wins. All
@@ -261,169 +251,3 @@ def ticks(records, rate_hz=RATE_HZ, timeout=0.25):
             latest_t, latest = records[i]
             i += 1
         yield t, latest if t - latest_t <= timeout else None
-
-
-def stats(path, cfg):
-    """Run the engine on a log as fast as possible. Print a summary."""
-    from adapters.assetto_corsa import ReplaySource, parse_car_info, to_frame
-    src = ReplaySource(path)
-    records = [(t, to_frame(parse_car_info(raw))) for t, raw in src.records]
-    engine = Engine(cfg)
-    n = 0
-    won = Counter()
-    raw = Counter()
-    reports = Counter()
-    abs_frames = 0
-    for t, frame in ticks(records):
-        n += 1
-        out = engine.update(frame, t)
-        abs_frames += bool(frame and frame.abs)
-        for e, v in engine.levels.items():
-            raw[e] += v > 0
-        if engine.sent:
-            won[engine.sent[0]] += 1
-        for rid, _ in out:
-            reports[hex(rid)] += 1
-    secs = n / RATE_HZ
-    print(f"{path}: {secs:.1f} s, {n} ticks, ABS flag on {abs_frames} ticks")
-    print(f"{'effect':12}{'raw %':>8}{'plays %':>9}")
-    for e in PRIORITY:
-        print(f"{e:12}{100 * raw[e] / n:8.1f}{100 * won[e] / n:9.1f}")
-    total = sum(reports.values())
-    print(f"reports: {dict(reports)}, {total / secs:.1f}/s")
-    return {"ticks": n, "abs_frames": abs_frames, "raw": raw, "won": won,
-            "reports_per_s": total / secs}
-
-
-def run(source, cfg, dry=False):
-    """Read frames at RATE_HZ and send the reports to the controller."""
-    from adapters.assetto_corsa import samples, to_frame
-    hid = None
-    if not dry:
-        from probe import Hid, report_length, valve_hidraw_nodes
-        nodes = [n for n in valve_hidraw_nodes()
-                 if report_length(n, LFO) is not None]
-        if not nodes:
-            raise SystemExit("No Valve hidraw node found. "
-                             "Connect the controller.")
-        hid = Hid(nodes[0])
-    engine = Engine(cfg)
-    last_print = 0.0
-    try:
-        for t, sample in samples(source, RATE_HZ):
-            frame = to_frame(sample) if sample else None
-            for rid, fields in engine.update(frame, t):
-                if hid:
-                    hid.send(rid, *fields)
-            if t - last_print >= 0.5:
-                last_print = t
-                lv = " ".join(f"{e[:4]} {v:.2f}"
-                              for e, v in engine.levels.items())
-                playing = engine.sent[0] if engine.sent else "-"
-                print(f"{playing:10} {lv}", flush=True)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        source.close()
-        # Tones and pulses stop by themselves in tone_ms. Do not write
-        # to the 0x80 motors unless they are in use (AC rumble uses them).
-        if hid and cfg["output"]["rumble_motors"]:
-            hid.stop()
-
-
-def selftest():
-    """Check the engine with made-up frames."""
-    cfg = load_config()
-    flat = (0.05, 0.05, 0.05, 0.05)
-
-    def frame(**kw):
-        base = dict(speed_kmh=100.0, abs=False, slip_front=0.3,
-                    slip_rear=0.3, susp=flat, gear=3)
-        base.update(kw)
-        return Frame(**base)
-
-    # Quiet car: no reports.
-    e = Engine(cfg)
-    assert all(not e.update(frame(), i / RATE_HZ) for i in range(50))
-    # No data: no reports, no error.
-    assert e.update(None, 1.0) == []
-    # ABS wins over slip, and uses 0x81 pulse, not 0x80 rumble.
-    e = Engine(cfg)
-    out = e.update(frame(abs=True, slip_front=3.0), 0.0)
-    assert out == [(PULSE, (BOTH, 8000, 12000, 3))], out
-    # Sent again only after resend_s: 100 ticks of ABS give 25 reports.
-    n = sum(len(e.update(frame(abs=True), i / RATE_HZ)) for i in range(1, 101))
-    assert n == 25, n
-    # Understeer and oversteer are different tones.
-    e = Engine(cfg)
-    (rid, under), = e.update(frame(slip_front=2.5, slip_rear=0.5), 0.0)
-    assert rid == LFO and under[2] == 160 and under[0] == LEFT
-    (rid, over), = e.update(frame(slip_front=0.5, slip_rear=2.5), 0.01)
-    assert rid == LFO and over[2] == 320 and over[4] == 10
-    # Low speed: very large slip values are ignored.
-    e = Engine(cfg)
-    assert e.update(frame(speed_kmh=5.0, slip_rear=1e10), 0.0) == []
-    # Large slip at speed is limited, so the gain stays in range.
-    (_, f), = Engine(cfg).update(frame(slip_rear=1e10, slip_front=0), 0.0)
-    assert f[1] == cfg["oversteer"]["gain_max_db"]
-    # A kerb on the left wheels plays a low tone. Pitch (both sides) does not.
-    e = Engine(cfg)
-    e.update(frame(), 0.0)
-    assert e.update(frame(susp=(0.03, 0.03, 0.03, 0.03)), 0.01) == []
-    (rid, k), = e.update(frame(susp=(0.06, 0.03, 0.03, 0.03)), 0.02)
-    assert rid == LFO and k[2] == 80
-    # Gear shift: one pulse.
-    e = Engine(cfg)
-    e.update(frame(gear=3), 0.0)
-    assert e.update(frame(gear=4), 0.01) == [(PULSE, (BOTH, 15000, 0, 1))]
-    assert e.update(frame(gear=4), 0.02) == []
-    # No 0x80 rumble by default. With rumble_motors, kerbs use 0x80 only.
-    cfg2 = load_config()
-    cfg2["output"]["rumble_motors"] = True
-    e = Engine(cfg2)
-    e.update(frame(), 0.0)
-    out = e.update(frame(susp=(0.06, 0.03, 0.03, 0.03)), 0.01)
-    assert [r for r, _ in out] == [RUMBLE], out
-    out = [r for i in range(50) for r in e.update(frame(), 0.02 + i / 100)]
-    assert out[-1] == (RUMBLE, (0, 0, 0, 0, 0, 0)), out
-    # Resample: the gap gives None.
-    got = list(ticks([(0.0, "a"), (1.0, "b")], rate_hz=10))
-    assert got[1][1] == "a" and got[5][1] is None and got[-1][1] == "b"
-    print("selftest OK")
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    sub = parser.add_subparsers(dest="mode", required=True)
-    live = sub.add_parser("live", help="drive with a running AC")
-    replay = sub.add_parser("replay", help="play a --log file in real time")
-    replay.add_argument("path")
-    replay.add_argument("--speed", type=float, default=1.0)
-    st = sub.add_parser("stats", help="run a --log file fast, print a summary")
-    st.add_argument("path")
-    for p in (live, replay, st):
-        p.add_argument("--config", help="TOML file with gains and switches")
-    for p in (live, replay):
-        p.add_argument("--dry", action="store_true",
-                       help="do not send to the controller")
-    sub.add_parser("selftest", help="check the engine")
-    args = parser.parse_args(argv)
-
-    if args.mode == "selftest":
-        selftest()
-        return 0
-    cfg = load_config(args.config)
-    if args.mode == "stats":
-        stats(args.path, cfg)
-        return 0
-    from adapters.assetto_corsa import LiveSource, ReplaySource
-    if args.mode == "live":
-        source = LiveSource()
-    else:
-        source = ReplaySource(args.path, args.speed)
-    run(source, cfg, args.dry)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

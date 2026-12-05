@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "steam-racing-haptics"
+version = "0.1.0"
+description = "Sim-racing haptic feedback (ABS, slip, kerbs) on the 2026 Steam Controller"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+steam-racing-haptics = "steam_racing_haptics.__main__:main"
+
+[tool.setuptools]
+packages = ["steam_racing_haptics", "steam_racing_haptics.games"]

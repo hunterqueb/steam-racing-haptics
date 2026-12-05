@@ -1,6 +1,6 @@
 # steam-racing-haptics: Project Plan
 
-Status: proof of concept. Last update: 2026-12-05.
+Status: proof of concept, structured for release. Last update: 2026-12-05.
 
 ## Goal
 
@@ -31,7 +31,7 @@ tell them apart.
 
 ## Steps
 
-### Step 1: Hardware probe — DONE (see FINDINGS.md)
+### Step 1: Hardware probe — DONE (see docs/findings.md)
 
 Find out what we can control and how.
 
@@ -47,16 +47,16 @@ Find out what we can control and how.
       amplitude range of each.
 - [ ] Test with Steam running and with Steam closed. Record if Steam
       Input blocks or overwrites our output.
-- [ ] Deliverable: `tools/probe.py` and `docs/hardware.md`.
+- [x] Deliverable: `tools/probe.py` and `docs/findings.md`.
 
 Result: raw hidraw haptics work with Steam open or closed. No sudo and no
 kernel 7.3 are necessary. Open item: the pulse code for the right side
-only is not known yet. Details are in FINDINGS.md.
+only is not known yet. Details are in docs/findings.md.
 
 ### Step 2: AC telemetry reader — DONE
 
 Change of method: AC shared memory does not have the vibration fields
-(see FINDINGS.md). We use the UDP remote telemetry server of AC (port
+(see docs/findings.md). We use the UDP remote telemetry server of AC (port
 9996) instead. It needs no bridge program in the Proton prefix.
 
 - [x] Make sure that the fields exist. Source: acs.pdb of AC 1.16.4.
@@ -72,13 +72,13 @@ Change of method: AC shared memory does not have the vibration fields
 - [x] Test with the game: UDP from Proton gets to Linux with no setup.
 - [x] Measure the update rate: approximately 330-360 packets/s while
       driving, sent in groups at approximately 100 Hz.
-- [x] Deliverable: `adapters/assetto_corsa.py` and
+- [x] Deliverable: `steam_racing_haptics/games/assetto_corsa.py` and
       `results/ac-suzuka-gt3-lap.csv` (one lap, 100 Hz) with the raw
       `results/ac-suzuka-gt3-lap.bin` for replay.
 
 ### Step 3: Effects engine — DONE
 
-Constraint (conflict test, see FINDINGS.md): AC's own rumble comes
+Constraint (conflict test, see docs/findings.md): AC's own rumble comes
 through Steam Input on the same 0x80 rumble motors. When both send, our
 rumble is not steady. Tones (0x83) are clear over AC's rumble.
 
@@ -86,20 +86,20 @@ rumble is not steady. Tones (0x83) are clear over AC's rumble.
 - Use 0x80 rumble only if the user sets AC vibration to 0. Tell the
   user this in the setup notes.
 
-- [x] Define a game-independent telemetry frame (`effects.Frame`,
-      made by `adapters.assetto_corsa.to_frame`).
+- [x] Define a game-independent telemetry frame (`engine.Frame`,
+      made by `games.assetto_corsa.to_frame`).
 - [x] Implement ABS, front slip, rear slip, kerbs and gear shift.
 - [x] Add a mixer with priority and per-effect gain.
 - [x] Add a TOML config file for gains and on/off switches
       (`haptics.example.toml`).
-- [x] Test against the replay lap (`python3 effects.py stats
-      results/ac-suzuka-gt3-lap.bin`, and `python3 effects.py selftest`).
-- [ ] Feel test at the desk: `python3 effects.py replay
+- [x] Test against the replay lap (`steam-racing-haptics stats
+      results/ac-suzuka-gt3-lap.bin`, and `python3 -m unittest`).
+- [ ] Feel test at the desk: `steam-racing-haptics replay
       results/ac-suzuka-gt3-lap.bin` (AC closed).
 - [x] Test on track with AC rumble on (2026-12-05). Result from the
       driver: "feels great" with the default values. No tuning yet.
 
-Effect design (`effects.py`):
+Effect design (`steam_racing_haptics/engine.py`):
 
 | Effect | Signal | Report | Feel |
 |---|---|---|---|
@@ -124,12 +124,37 @@ oversteer 4.9 %, understeer 6.3 %, kerbs 7.3 %, gear shift 0.3 %
 (time that each effect plays). 8 reports/s on average. All values are
 first guesses. Tune them by feel.
 
-### Step 4: Structure for release — NOT STARTED
+### Step 4: Structure for release — DONE (except license)
 
-- [ ] Keep game adapters separate from haptic backends.
-- [ ] Add a backend interface for Windows later (SDL3 or HIDAPI).
-- [ ] Write the README: install, udev rules, Proton bridge setup.
-- [ ] Select a license.
+- [x] Keep game adapters separate from haptic backends. Package
+      `steam_racing_haptics`: `engine.py` (game-independent),
+      `games/` (one module for each game, listed in `games.GAMES`,
+      selected with `--game`), `controller.py` (report layouts and
+      backend selection), `linux_hidraw.py` (Linux backend).
+- [x] Add a backend interface for Windows later. A backend is an object
+      with `send(report_id, *fields)` and `stop()`. `controller.pack()`
+      makes the bytes for all systems. `open_controller()` selects the
+      backend for the system. Windows stops with a clear message.
+- [x] Write the README: install, udev rules, game setup, use, config,
+      how to add a game or a backend. No Proton bridge is necessary
+      (UDP), so the README says that.
+- [x] One command: `steam-racing-haptics` (`pyproject.toml`, no
+      dependencies, Python 3.11 or later). Also
+      `python3 -m steam_racing_haptics`.
+- [x] Move the selftests to `tests/` (`python3 -m unittest`, 15 tests).
+      Hardware tools are in `tools/` (`python3 -m tools.probe`).
+- [x] Check: the `stats` output and the report stream on the Suzuka lap
+      are the same as before the change (1059 reports, byte for byte).
+- [ ] Select a license. Decision for Hunter.
+- [ ] Decide what to do with the 23 MB of test logs in the git history
+      (`results/ac-suzuka-gt3-lap.bin` 16 MB, `.csv` 7.3 MB). The CSV
+      can be made again from the .bin. To remove them from the history,
+      rewrite it before the first push. Decision for Hunter.
+
+### Step 5: Windows — NOT STARTED
+
+- [ ] Write a backend with HIDAPI or SDL3.
+- [ ] Test AC under Windows (UDP telemetry is the same).
 
 ## Open questions
 
@@ -143,6 +168,7 @@ first guesses. Tune them by feel.
 |---|---|
 | 2026-12-05 | Python for the proof of concept. |
 | 2026-12-05 | Linux first, Assetto Corsa first. |
+| 2026-12-05 | No runtime dependencies (stdlib only). Backends and game adapters are plain modules with a documented contract, no base classes. |
 
 ## Sources
 

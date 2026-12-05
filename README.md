@@ -13,6 +13,7 @@ Windows and for more games is planned (see [PLAN.md](PLAN.md)).
 | Effect | Feel |
 |---|---|
 | ABS | Fast pulse train (50 Hz) |
+| Wheelspin (driven wheels spin) | 640 Hz buzz with a fast wobble, on the side of the driven axle: right for rear drive, left for front drive, both for all-wheel drive |
 | Oversteer (rear slides) | High tone with a wobble, right side |
 | Understeer (front slides) | Steady buzz, left side |
 | Kerbs | Low, rough tone |
@@ -20,6 +21,12 @@ Windows and for more games is planned (see [PLAN.md](PLAN.md)).
 
 Only one effect plays at a time. The priority order is the order in the
 table. Each effect feels different, so you can know which one plays.
+
+AC telemetry does not give the drivetrain. The program finds the driven
+axle from the slip ratio of the wheels under throttle, after
+approximately 0.5 s of throttle above 30 km/h. Until then, it uses rear
+drive. The live display shows the result (`drive rear`). To set the
+axle, use `drive = "front"`, `"rear"` or `"all"` in `[wheelspin]`.
 
 ## Requirements
 
@@ -151,7 +158,10 @@ program stops with an error if a key is not known.
 
 `to_frame()` must give an `engine.Frame`: speed, ABS active, front and
 rear slip, suspension height of each wheel, and gear. Make the slip
-values so that 1.0 is approximately the peak of grip.
+values so that 1.0 is approximately the peak of grip. For wheelspin,
+also give the slip ratio of each wheel (`slip_ratio`, FL, FR, RL, RR)
+and the throttle (`gas`, 0 to 1). They are optional. Without them,
+there is no wheelspin effect.
 
 ## Add an operating system
 
@@ -175,8 +185,9 @@ python3 -m tools.probe info
 
 ## Known limits
 
-- All effects use the left actuator, or both. The code for the right
-  actuator alone is not known yet.
+- Wheelspin finds the driven axle from the telemetry. It needs
+  approximately 0.5 s of throttle above 30 km/h after each start or car
+  change. Until then, it uses rear drive.
 - Latency over Bluetooth and over the puck is not measured.
 - The default values are first guesses that felt good on one car and
   one track. Tune them for your car.

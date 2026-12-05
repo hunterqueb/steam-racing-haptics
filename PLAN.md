@@ -21,6 +21,7 @@ community discussion (see "Sources").
 |---|---|---|
 | 1 | ABS | Most useful single effect. Use a pulsed pattern. |
 | 2 | Tire slip | Split front slip (understeer) and rear slip (oversteer) to different actuators. Four-corner slip is not useful on a controller. |
+| 2 | Wheelspin | Slip of the driven wheels under throttle. Put it on the actuator of the driven axle. |
 | 3 | Kerbs / rumble strips | Keep the gain low. |
 | 4 | Gear shift | Optional. Short pulse. |
 | - | Engine / RPM | Off by default. It hides the other effects. |
@@ -89,6 +90,8 @@ rumble is not steady. Tones (0x83) are clear over AC's rumble.
 - [x] Define a game-independent telemetry frame (`engine.Frame`,
       made by `games.assetto_corsa.to_frame`).
 - [x] Implement ABS, front slip, rear slip, kerbs and gear shift.
+- [x] Add wheelspin, with automatic detection of the driven axle
+      (2026-12-05). Feel test on track: "feels good".
 - [x] Add a mixer with priority and per-effect gain.
 - [x] Add a TOML config file for gains and on/off switches
       (`haptics.example.toml`).
@@ -104,6 +107,7 @@ Effect design (`steam_racing_haptics/engine.py`):
 | Effect | Signal | Report | Feel |
 |---|---|---|---|
 | ABS | `isAbsInAction` | 0x81 pulse, 8 ms on, 12 ms off | 50 Hz pulse train |
+| Wheelspin | highest `slipRatio` of the driven wheels, 0.10 to 0.40, throttle above 0.2, speed above 5 km/h | 0x83, 640 Hz, 30 Hz LFO, side of the driven axle | fast high buzz |
 | Oversteer | rear minus front `ndSlip`, rear above 1.0 | 0x83, 320 Hz, 10 Hz LFO, right side | high wobble |
 | Understeer | front minus rear `ndSlip`, front above 1.2 | 0x83, 160 Hz, steady, left side | steady buzz |
 | Kerbs | high-pass (5 Hz) of the left/right suspension difference | 0x83, 80 Hz, 30 Hz LFO, -24 to -12 dB | low and rough |
@@ -111,9 +115,18 @@ Effect design (`steam_racing_haptics/engine.py`):
 
 - `ndSlip` is 0 below 15 km/h and is limited to 3.
 - Side codes: 0 = right, 1 = left, 2 = both. Understeer is left,
-  oversteer is right, the other effects are both. The mixer plays one
-  effect at a time, in the priority order ABS, oversteer, understeer,
-  kerb, shift.
+  oversteer is right, the other effects are both. Wheelspin uses the
+  side of the driven axle: right for rear drive, left for front drive,
+  both for all-wheel drive. The mixer plays one effect at a time, in
+  the priority order ABS, wheelspin, oversteer, understeer, kerb,
+  shift. Wheelspin is before oversteer because wheelspin also makes
+  the rear `ndSlip` high, and the oversteer effect would hide it.
+- AC does not give the drivetrain. `engine.DriveDetector` finds the
+  driven axle: under throttle (above 0.5, above 30 km/h), only the
+  driven wheels have a positive slip ratio. It decides after 50
+  frames (0.5 s) and uses rear drive until then. It starts again when
+  the data stops (the car can change). The config key
+  `wheelspin.drive` can set the axle.
 - Each effect stays on for at least 0.1 s (no fast on/off changes).
 - Tones are 60 ms long and are sent again each 40 ms while active. Thus
   an effect stops in 60 ms when the program stops.
@@ -121,8 +134,10 @@ Effect design (`steam_racing_haptics/engine.py`):
   turn-in move both sides of the car.
 
 Replay result (Suzuka lap, 131.8 s): ABS 5.3 % of the time,
-oversteer 4.9 %, understeer 6.3 %, kerbs 7.3 %, gear shift 0.3 %
-(time that each effect plays). 8 reports/s on average. All values are
+wheelspin 3.3 %, oversteer 2.0 %, understeer 6.1 %, kerbs 7.1 %, gear
+shift 0.3 % (time that each effect plays). 8 reports/s on average.
+Before wheelspin, oversteer played 4.9 %: 88 of the 112 frames with
+wheelspin also have oversteer. Detected drive: rear (all votes). All values are
 first guesses. Tune them by feel.
 
 ### Step 4: Structure for release — DONE
@@ -142,7 +157,7 @@ first guesses. Tune them by feel.
 - [x] One command: `steam-racing-haptics` (`pyproject.toml`, no
       dependencies, Python 3.11 or later). Also
       `python3 -m steam_racing_haptics`.
-- [x] Move the selftests to `tests/` (`python3 -m unittest`, 15 tests).
+- [x] Move the selftests to `tests/` (`python3 -m unittest`).
       Hardware tools are in `tools/` (`python3 -m tools.probe`).
 - [x] Check: the `stats` output and the report stream on the Suzuka lap
       are the same as before the change (1059 reports, byte for byte).
@@ -168,6 +183,7 @@ first guesses. Tune them by feel.
 | 2026-12-05 | Linux first, Assetto Corsa first. |
 | 2026-12-05 | License: BSD 3-Clause. |
 | 2026-12-05 | Test logs stay out of git. |
+| 2026-12-05 | Wheelspin on the side of the driven axle (right = rear, left = front, both = AWD), detected from the telemetry. Priority before oversteer. |
 | 2026-12-05 | No runtime dependencies (stdlib only). Backends and game adapters are plain modules with a documented contract, no base classes. |
 
 ## Sources

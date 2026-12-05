@@ -14,7 +14,7 @@ vibration to 0 first.
 
 import copy
 import tomllib
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 from .controller import (BOTH, LEFT, LFO, PULSE, RIGHT, RUMBLE,
                          RUMBLE_RESEND_S)
@@ -24,7 +24,14 @@ from .controller import (BOTH, LEFT, LFO, PULSE, RIGHT, RUMBLE,
 # approximately the peak of grip. Values above 1 mean the tyres slide.
 # susp: suspension height in m for FL, FR, RL, RR.
 # gear: any integer. A change of value is a gear shift.
-Frame = namedtuple("Frame", "speed_kmh abs slip_front slip_rear susp gear")
+# slip_ratio: longitudinal slip ratio for FL, FR, RL, RR. It is more
+# than 0 when a wheel turns faster than the road (drive torque).
+# gas: throttle position, 0..1.
+# slip_ratio and gas are optional. A game that does not give them gets
+# no wheelspin effect.
+Frame = namedtuple(
+    "Frame", "speed_kmh abs slip_front slip_rear susp gear slip_ratio gas",
+    defaults=((0.0, 0.0, 0.0, 0.0), 0.0))
 
 RATE_HZ = 100.0
 
@@ -32,7 +39,9 @@ RATE_HZ = 100.0
 # Priority: the first effect in this order that is active wins. All
 # effects use the same actuators, so only one effect can play at a
 # time. Understeer (front) uses the left side and oversteer (rear) uses
-# the right side, so you can feel which axle slides.
+# the right side, so you can feel which axle slides. Wheelspin uses the
+# side of the driven axle: the oversteer side for rear drive, the
+# understeer side for front drive, and both sides for all-wheel drive.
 DEFAULTS = {
     "output": {
         # Send a running effect again after this time (s).
@@ -51,6 +60,24 @@ DEFAULTS = {
         "on": True, "side": BOTH,
         # Pulse train. The period (on + off) must divide resend_s.
         "on_us": 8000, "off_us": 12000,
+    },
+    "wheelspin": {
+        "on": True,
+        # Driven axle: "auto", "rear", "front" or "all". "auto" finds
+        # the axle from the slip ratio under throttle (see
+        # DriveDetector). Until it knows, it uses "rear".
+        "drive": "auto",
+        # Level: the highest slip ratio of the driven wheels. 0.1 is
+        # approximately the peak of traction (traction control starts
+        # near this value on a GT3 car). Full strength at "full".
+        "onset": 0.10, "full": 0.40,
+        # Slip ratio is not reliable at very low speed with no
+        # throttle. Wheelspin needs throttle, so use these limits.
+        "min_gas": 0.2, "min_speed_kmh": 5.0,
+        # 640 Hz buzz with a fast 30 Hz wobble. Oversteer is 320 Hz with
+        # a slow 10 Hz wobble, so you can feel the difference.
+        "hz": 640, "lfo_hz": 30, "lfo_depth": 100,
+        "gain_min_db": -18, "gain_max_db": 0,
     },
     "oversteer": {
         "on": True, "side": RIGHT,
@@ -85,7 +112,10 @@ DEFAULTS = {
         "on_us": 15000,
     },
 }
-PRIORITY = ("abs", "oversteer", "understeer", "kerb", "shift")
+# Wheelspin is before oversteer: wheelspin also makes the rear slip,
+# and the oversteer effect would hide it.
+PRIORITY = ("abs", "wheelspin", "oversteer", "understeer", "kerb", "shift")
+DRIVES = ("auto", "rear", "front", "all")
 
 # Slip has very large values at low speed. Use no slip below this speed,
 # and limit it to SLIP_MAX.
@@ -118,6 +148,46 @@ def limit_slip(slip, speed_kmh):
     return 0.0 if speed_kmh < MIN_SLIP_SPEED_KMH else min(slip, SLIP_MAX)
 
 
+class DriveDetector:
+    """Find the driven axle from the slip ratio under throttle.
+
+    AC telemetry does not give the drivetrain. Under throttle, only the
+    driven wheels have a positive slip ratio. (GT3 lap at Suzuka, full
+    throttle: rear median 0.017, front median -0.001.)
+    """
+
+    MIN_GAS = 0.5
+    MIN_SPEED_KMH = 30.0
+    # Mean slip ratio of an axle that has drive torque.
+    MIN_SLIP = 0.01
+    # An axle is driven if its slip is at least this part of the peak.
+    SHARE = 0.3
+    # Number of throttle frames before a decision (0.5 s at RATE_HZ).
+    MIN_VOTES = 50
+
+    def __init__(self):
+        self.votes = Counter()
+
+    def update(self, frame):
+        """Add one frame. Use only frames with throttle and speed."""
+        if frame.gas < self.MIN_GAS or frame.speed_kmh < self.MIN_SPEED_KMH:
+            return
+        sr = [min(s, SLIP_MAX) for s in frame.slip_ratio]
+        front, rear = (sr[0] + sr[1]) / 2, (sr[2] + sr[3]) / 2
+        peak = max(front, rear)
+        if peak < self.MIN_SLIP:
+            return
+        f, r = front >= self.SHARE * peak, rear >= self.SHARE * peak
+        self.votes["all" if f and r else "front" if f else "rear"] += 1
+
+    @property
+    def axle(self):
+        """Return "rear", "front" or "all", or None if not known yet."""
+        if sum(self.votes.values()) < self.MIN_VOTES:
+            return None
+        return self.votes.most_common(1)[0][0]
+
+
 class Engine:
     """Change frames into HID reports.
 
@@ -126,7 +196,10 @@ class Engine:
     """
 
     def __init__(self, cfg):
+        if cfg["wheelspin"]["drive"] not in DRIVES:
+            raise ValueError(f"wheelspin.drive must be one of {DRIVES}")
         self.cfg = cfg
+        self.drive = DriveDetector()
         self.alpha = None
         self.lowpass = None
         self.gear = None
@@ -153,6 +226,31 @@ class Engine:
             high = max(high, abs(d - self.lowpass[i]))
         return high
 
+    def driven_axle(self):
+        """Return the driven axle: "rear", "front" or "all"."""
+        drive = self.cfg["wheelspin"]["drive"]
+        if drive == "auto":
+            return self.drive.axle or "rear"
+        return drive
+
+    def side(self, effect):
+        """Return the side code for an effect."""
+        if effect == "wheelspin":
+            return {"rear": self.cfg["oversteer"]["side"],
+                    "front": self.cfg["understeer"]["side"],
+                    "all": BOTH}[self.driven_axle()]
+        return self.cfg[effect]["side"]
+
+    def _wheelspin_level(self, frame):
+        w = self.cfg["wheelspin"]
+        self.drive.update(frame)
+        if frame.gas < w["min_gas"] or frame.speed_kmh < w["min_speed_kmh"]:
+            return 0.0
+        sr = frame.slip_ratio
+        wheels = {"rear": sr[2:], "front": sr[:2],
+                  "all": sr}[self.driven_axle()]
+        return ramp(max(wheels), w["onset"], w["full"])
+
     def levels_for(self, frame):
         """Return {effect: level 0..1} for one frame."""
         c = self.cfg
@@ -160,6 +258,8 @@ class Engine:
             self.lowpass = None
             self.gear = None
             self.held = {}
+            # The car can change while there is no data.
+            self.drive = DriveDetector()
             return {}
         front = limit_slip(frame.slip_front, frame.speed_kmh)
         rear = limit_slip(frame.slip_rear, frame.speed_kmh)
@@ -170,6 +270,7 @@ class Engine:
         o, u, k = c["oversteer"], c["understeer"], c["kerb"]
         return {
             "abs": 1.0 if frame.abs else 0.0,
+            "wheelspin": self._wheelspin_level(frame),
             "oversteer": (ramp(rear - front, o["onset"], o["full"])
                           if rear > o["min_slip"] else 0.0),
             "understeer": (ramp(front - rear, u["onset"], u["full"])
@@ -226,15 +327,16 @@ class Engine:
 
     def _report(self, effect, level):
         c = self.cfg[effect]
+        side = self.side(effect)
         if effect == "abs":
             period_ms = (c["on_us"] + c["off_us"]) / 1000
             repeat = max(1, round(self.cfg["output"]["tone_ms"] / period_ms))
-            return PULSE, (c["side"], c["on_us"], c["off_us"], repeat)
+            return PULSE, (side, c["on_us"], c["off_us"], repeat)
         if effect == "shift":
-            return PULSE, (c["side"], c["on_us"], 0, 1)
+            return PULSE, (side, c["on_us"], 0, 1)
         gain = round(c["gain_min_db"]
                      + (c["gain_max_db"] - c["gain_min_db"]) * level)
-        return LFO, (c["side"], gain, c["hz"], self.cfg["output"]["tone_ms"],
+        return LFO, (side, gain, c["hz"], self.cfg["output"]["tone_ms"],
                      c["lfo_hz"], c["lfo_depth"])
 
 

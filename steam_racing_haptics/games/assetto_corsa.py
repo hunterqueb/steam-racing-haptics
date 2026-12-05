@@ -202,7 +202,8 @@ def to_frame(raw):
     nd = sample["nd_slip"]
     return Frame(speed_kmh=sample["speed_kmh"], abs=sample["abs_in_action"],
                  slip_front=(nd[0] + nd[1]) / 2, slip_rear=(nd[2] + nd[3]) / 2,
-                 susp=sample["suspension_height"], gear=sample["gear"])
+                 susp=sample["suspension_height"], gear=sample["gear"],
+                 slip_ratio=sample["slip_ratio"], gas=sample["gas"])
 
 
 def flat_row(sample):

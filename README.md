@@ -36,7 +36,7 @@ time.
 ## Install
 
 ```bash
-git clone <repository URL>
+git clone https://github.com/hunterqueb/steam-racing-haptics
 cd steam-racing-haptics
 pip install --user .
 ```

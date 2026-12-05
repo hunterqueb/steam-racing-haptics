@@ -41,7 +41,10 @@ class AssettoCorsaTest(unittest.TestCase):
 
     def test_to_frame(self):
         f = to_frame(car_info_packet())
-        self.assertEqual((f.speed_kmh, f.abs, f.gear), (100.0, True, 3))
+        self.assertEqual((f.speed_kmh, f.abs, f.gear, f.gas),
+                         (100.0, True, 3, 0.5))
+        self.assertEqual(f.slip_ratio, parse_car_info(car_info_packet())
+                         ["slip_ratio"])
 
     def test_handshake_names(self):
         resp = HANDSHAKE_RESPONSE.pack(

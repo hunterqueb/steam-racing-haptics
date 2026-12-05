@@ -120,6 +120,16 @@ it has the ABS and TC in-action flags.
 - `slipRatio` (-92 to 2302) and `ndSlip` (up to 1.2e10) have very large
   values at low speed and in burnouts. Limit them in step 3.
 - `suspensionHeight`: 0.001 to 0.11 m. `load`: median 4090 N.
+- Driven axle (for wheelspin): under full throttle above 20 km/h
+  (Suzuka GT3 lap, 7671 samples), `slipRatio` of the rear wheels has a
+  median of 0.017 (99th percentile 0.07-0.10). The front wheels have a
+  median of -0.001. Thus a positive slip ratio under throttle shows the
+  driven wheels. AC does not send the drivetrain.
+- With `isTcInAction` on, rear `slipRatio` has a median of 0.07-0.10.
+  Thus the traction limit of a GT3 tyre is near 0.1.
+- At 3-15 km/h with no throttle, `slipRatio` is near 1.0 (up to 10).
+  These values are not wheelspin. Use slip ratio for wheelspin only
+  with throttle.
 - Names in the handshake response end with "%". The reader removes it.
 - Lap: 2:16.858 (first lap). The logs of this session (the second
   lap, 131.8 s, and the full session) stay on the local disk only.

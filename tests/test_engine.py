@@ -2,9 +2,10 @@
 
 import unittest
 
-from steam_racing_haptics.controller import BOTH, LEFT, LFO, PULSE, RUMBLE
-from steam_racing_haptics.engine import (RATE_HZ, Engine, Frame, load_config,
-                                         ticks)
+from steam_racing_haptics.controller import (BOTH, LEFT, LFO, PULSE, RIGHT,
+                                             RUMBLE)
+from steam_racing_haptics.engine import (RATE_HZ, DriveDetector, Engine,
+                                         Frame, load_config, ticks)
 
 FLAT = (0.05, 0.05, 0.05, 0.05)
 
@@ -76,6 +77,59 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([r for r, _ in out], [RUMBLE])
         out = [r for i in range(50) for r in e.update(frame(), 0.02 + i / 100)]
         self.assertEqual(out[-1], (RUMBLE, (0, 0, 0, 0, 0, 0)))
+
+    def test_wheelspin_rear_drive_is_right_buzz(self):
+        e = Engine(self.cfg)
+        (rid, f), = e.update(frame(gas=1.0, slip_ratio=(0, 0, 0.5, 0.2)), 0.0)
+        self.assertEqual((rid, f[0], f[1], f[2], f[4]),
+                         (LFO, RIGHT, 0, 640, 30))
+        self.assertGreater(f[2], self.cfg["oversteer"]["hz"])
+
+    def test_wheelspin_needs_throttle(self):
+        e = Engine(self.cfg)
+        self.assertEqual(e.update(frame(gas=0.0, slip_ratio=(1, 1, 1, 1)),
+                                  0.0), [])
+
+    def test_wheelspin_wins_over_oversteer(self):
+        e = Engine(self.cfg)
+        (_, f), = e.update(frame(gas=1.0, slip_front=0.5, slip_rear=2.5,
+                                 slip_ratio=(0, 0, 0.5, 0.5)), 0.0)
+        self.assertEqual(f[2], 640)
+
+    def test_front_drive_is_found_and_uses_left(self):
+        e = Engine(self.cfg)
+        # Front-drive car under throttle: front wheels have drive slip.
+        fwd = frame(gas=1.0, slip_ratio=(0.02, 0.02, -0.001, -0.001))
+        for i in range(DriveDetector.MIN_VOTES):
+            e.update(fwd, i / RATE_HZ)
+        self.assertEqual(e.driven_axle(), "front")
+        (_, f), = e.update(frame(gas=1.0, slip_ratio=(0.5, 0.4, 0, 0)), 1.0)
+        self.assertEqual((f[0], f[2]), (LEFT, 640))
+        # Rear slip on a front-drive car is not wheelspin.
+        e = Engine(self.cfg)
+        e.drive.votes["front"] = DriveDetector.MIN_VOTES
+        self.assertEqual(e.update(frame(gas=1.0, slip_ratio=(0, 0, 0.5, 0.5)),
+                                  0.0), [])
+
+    def test_all_wheel_drive_uses_both_sides(self):
+        e = Engine(self.cfg)
+        for i in range(DriveDetector.MIN_VOTES):
+            e.update(frame(gas=1.0, slip_ratio=(0.02,) * 4), i / RATE_HZ)
+        self.assertEqual(e.driven_axle(), "all")
+        self.assertEqual(e.side("wheelspin"), BOTH)
+
+    def test_drive_detection_resets_with_no_data(self):
+        e = Engine(self.cfg)
+        e.drive.votes["front"] = DriveDetector.MIN_VOTES
+        e.update(None, 0.0)
+        self.assertEqual(e.driven_axle(), "rear")
+
+    def test_drive_from_config(self):
+        self.cfg["wheelspin"]["drive"] = "front"
+        self.assertEqual(Engine(self.cfg).side("wheelspin"), LEFT)
+        self.cfg["wheelspin"]["drive"] = "fwd"
+        with self.assertRaises(ValueError):
+            Engine(self.cfg)
 
     def test_ticks_gap_gives_none(self):
         got = list(ticks([(0.0, "a"), (1.0, "b")], rate_hz=10))

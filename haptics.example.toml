@@ -10,6 +10,13 @@ rumble_motors = false
 [abs]
 on = true
 
+[wheelspin]
+on = true
+# "auto" finds the driven axle. Or set "rear", "front" or "all".
+drive = "auto"
+# Lower onset = wheelspin is felt sooner.
+onset = 0.10
+
 [understeer]
 gain_max_db = -3
 

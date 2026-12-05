@@ -44,6 +44,8 @@ def stats(game, path, cfg):
         print(f"{e:12}{100 * raw[e] / n:8.1f}{100 * won[e] / n:9.1f}")
     total = sum(reports.values())
     print(f"reports: {dict(reports)}, {total / secs:.1f}/s")
+    print(f"driven axle: {engine.driven_axle()} "
+          f"(votes {dict(engine.drive.votes)})")
 
 
 def run(game, source, cfg, dry=False):
@@ -64,7 +66,8 @@ def run(game, source, cfg, dry=False):
                 lv =" ".join(f"{e[:4]} {v:.2f}"
                               for e, v in engine.levels.items())
                 playing = engine.sent[0] if engine.sent else "-"
-                print(f"{playing:10} {lv}", flush=True)
+                print(f"{playing:10} {lv}  drive {engine.driven_axle()}",
+                      flush=True)
     except KeyboardInterrupt:
         pass
     finally:
